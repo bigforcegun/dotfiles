@@ -1,0 +1,8 @@
+{
+  "id": "paseo-workspace-date",
+  "media": [],
+  "requirements": {
+    "paseo": ">=0.16.2"
+  },
+  "name": "Workspace date"
+}
