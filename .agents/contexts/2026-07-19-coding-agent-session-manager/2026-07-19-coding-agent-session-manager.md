@@ -1,7 +1,8 @@
 ---
-updated: 2026-07-19
-status: active
+updated: 2026-12-01
+status: paused
 ---
+
 # Coding Agent Session Manager
 
 [[DOTFILES]]
@@ -32,4 +33,3 @@ Load this context before:
 - adding OpenCode, Codex, or Claude session adapters;
 - adding tmux launch, attach, popup, or live-status integration;
 - changing `bin/oc` behavior for session resume.
-

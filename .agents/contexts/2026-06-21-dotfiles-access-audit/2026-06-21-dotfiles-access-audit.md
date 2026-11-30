@@ -1,8 +1,9 @@
 ---
-updated: 2026-06-21
-status: active
+updated: 2026-12-01
+status: blocked
 next: execute hardening only after explicit approval for any sensitive config/git changes
 ---
+
 # Dotfiles access audit
 
 [[DOTFILES]]

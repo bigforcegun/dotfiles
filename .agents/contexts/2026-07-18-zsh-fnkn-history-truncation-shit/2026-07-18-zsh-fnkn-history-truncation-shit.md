@@ -1,8 +1,9 @@
 ---
-updated: 2026-07-18
-status: active
+updated: 2026-12-01
+status: paused
 next: run `~/.dotfiles/bin/zsh-history-trace` manually in a dedicated console with `sudo`, then preserve its concise trace log if history shrinks again
 ---
+
 # Zsh history truncation
 
 [[DOTFILES]]
@@ -18,4 +19,3 @@ Preserve the zsh-history truncation investigation: the confirmed environment lea
 ## Load policy
 
 Do not restore, compact, truncate, deduplicate, or replace the live history file. Do not enable a detached/root watcher without first resolving macOS per-TTY sudo authentication and root-child lifecycle.
-

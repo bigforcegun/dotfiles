@@ -1,8 +1,9 @@
 ---
-updated: 2026-06-28
-status: active
+updated: 2026-12-01
+status: done
 next: if speed tuning is requested, run the diagnostic checklist in `2026-06-28-opencode-speed-improvements-research.md` before editing OpenCode config
 ---
+
 # OpenCode Speed Improvements
 
 [[DOTFILES]]

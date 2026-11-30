@@ -1,7 +1,8 @@
 ---
-updated: 2026-06-28
-status: active
+updated: 2026-12-01
+status: paused
 ---
+
 # Hotkeys and Plugins
 
 [[DOTFILES]]

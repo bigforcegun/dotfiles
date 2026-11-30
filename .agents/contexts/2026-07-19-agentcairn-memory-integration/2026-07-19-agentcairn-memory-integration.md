@@ -1,7 +1,8 @@
 ---
-updated: 2026-07-19
-status: active
+updated: 2026-12-01
+status: paused
 ---
+
 # AgentCairn Memory Integration
 
 [[DOTFILES]]

@@ -1,8 +1,9 @@
 ---
-updated: 2026-06-28
-status: active
+updated: 2026-12-01
+status: paused
 next: change the mcpproxy startup path so `mcpd` no longer sources `~/.mcpproxy/env`; design a portable KeePass-backed wrapper before editing launchd or `bin/mcpd`
 ---
+
 # mcpd envless start
 
 [[DOTFILES]]

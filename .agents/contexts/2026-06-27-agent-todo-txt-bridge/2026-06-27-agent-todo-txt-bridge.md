@@ -1,7 +1,8 @@
 ---
-updated: 2026-06-27
-status: active
+updated: 2026-12-01
+status: paused
 ---
+
 # Agent todo.txt bridge
 
 [[DOTFILES]]

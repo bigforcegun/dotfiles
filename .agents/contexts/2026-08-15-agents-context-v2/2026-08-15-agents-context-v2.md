@@ -1,8 +1,9 @@
 ---
-updated: 2026-08-15
-status: active
+updated: 2026-12-01
+status: done
 next: раздать скилл через rulesync из .rulesync-global/ и закоммитить миграцию
 ---
+
 # Agents Context v2
 
 [[DOTFILES]]

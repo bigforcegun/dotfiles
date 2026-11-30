@@ -1,8 +1,9 @@
 ---
-updated: 2026-07-06
-status: active
+updated: 2026-12-01
+status: done
 next: if subagent specialization is requested, read `2026-07-06-openrouter-specialist-subagents-research.md` and decide whether to keep the current main workhorse model while adding specialized OpenRouter lanes
 ---
+
 # OpenRouter Specialist Subagents
 
 [[DOTFILES]]

@@ -1,7 +1,8 @@
 ---
-updated: 2026-07-06
-status: active
+updated: 2026-12-01
+status: paused
 ---
+
 # OpenCode Sessions Sidebar
 
 [[DOTFILES]]

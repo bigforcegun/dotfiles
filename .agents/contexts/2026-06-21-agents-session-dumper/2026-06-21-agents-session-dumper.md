@@ -1,8 +1,9 @@
 ---
-updated: 2026-06-21
-status: active
+updated: 2026-12-01
+status: paused
 next: design the common IR in `2026-06-28-agents-session-dumper-plan.md`, then prototype one `Claude Code -> IR -> Markdown` adapter against temporary output before writing to the Obsidian vault
 ---
+
 # Agents Session Dumper
 
 [[DOTFILES]]

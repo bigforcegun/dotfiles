@@ -1,8 +1,9 @@
 ---
-updated: 2026-06-21
-status: active
+updated: 2026-12-01
+status: paused
 next: after updating OMO, decide whether to add a local `agents.librarian.prompt_append` speed policy in `~/.config/opencode/oh-my-openagent.json`
 ---
+
 # OMO Subagents Refining
 
 [[DOTFILES]]

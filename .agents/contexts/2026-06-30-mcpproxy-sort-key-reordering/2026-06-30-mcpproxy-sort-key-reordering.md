@@ -1,8 +1,9 @@
 ---
-updated: 2026-06-30
-status: active
+updated: 2026-12-01
+status: done
 next: none required; treat as a known gotcha when using the salotech MongoDB MCP through mcpproxy
 ---
+
 # mcpproxy sort-key reordering
 
 [[DOTFILES]]
