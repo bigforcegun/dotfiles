@@ -1,0 +1,3 @@
+[[repo]]
+match = ["github.com/demo/game"]
+enable = ["semble-search", "broken-optin"]

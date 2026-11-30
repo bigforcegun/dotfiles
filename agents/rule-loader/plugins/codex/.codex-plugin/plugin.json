@@ -1,0 +1,17 @@
+{
+  "name": "rule-loader",
+  "version": "0.1.0",
+  "description": "Inject rules from the central store in ~/.dotfiles/agents/rule-loader through Codex lifecycle hooks.",
+  "author": { "name": "bigforcegun" },
+  "license": "MIT",
+  "keywords": ["rules", "hooks", "context"],
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "Rule Loader",
+    "shortDescription": "Central rule store, enabled per repository from config",
+    "longDescription": "Calls the rule-loader binary (~/go/bin/rule-loader) from SessionStart, SubagentStart, UserPromptSubmit, PostToolUse (apply_patch) and PostCompact. Rules and the per-repository config live outside this plugin, so editing them never invalidates hook trust.",
+    "developerName": "bigforcegun",
+    "category": "Developer Tools",
+    "capabilities": ["Hooks", "Context Injection"]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "description": "rule-loader: rules from ~/.dotfiles/agents/rule-loader; binary from `go install` in ~/go/bin",
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "\"$HOME/go/bin/rule-loader\" hook --harness claude", "timeout": 10 } ] }
+    ],
+    "SubagentStart": [
+      { "hooks": [ { "type": "command", "command": "\"$HOME/go/bin/rule-loader\" hook --harness claude", "timeout": 10 } ] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "\"$HOME/go/bin/rule-loader\" hook --harness claude", "timeout": 10 } ] }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Read|Write|Edit|NotebookEdit",
+        "hooks": [ { "type": "command", "command": "\"$HOME/go/bin/rule-loader\" hook --harness claude", "timeout": 10 } ]
+      }
+    ]
+  }
+}

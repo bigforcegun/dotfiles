@@ -1,0 +1,26 @@
+{
+  "description": "rule-loader: rules from ~/.dotfiles/agents/rule-loader; binary from `go install` in ~/go/bin",
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "\"$HOME/go/bin/rule-loader\" hook --harness codex", "timeout": 10, "statusMessage": "loading rules" } ] }
+    ],
+    "SubagentStart": [
+      { "hooks": [ { "type": "command", "command": "\"$HOME/go/bin/rule-loader\" hook --harness codex", "timeout": 10, "statusMessage": "loading rules" } ] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "\"$HOME/go/bin/rule-loader\" hook --harness codex", "timeout": 10, "statusMessage": "loading rules" } ] }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "apply_patch",
+        "hooks": [ { "type": "command", "command": "\"$HOME/go/bin/rule-loader\" hook --harness codex", "timeout": 10, "statusMessage": "matching rules" } ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "matcher": "manual|auto",
+        "hooks": [ { "type": "command", "command": "\"$HOME/go/bin/rule-loader\" hook --harness codex", "timeout": 10, "statusMessage": "resetting rules" } ]
+      }
+    ]
+  }
+}

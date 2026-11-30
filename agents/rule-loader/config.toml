@@ -1,0 +1,20 @@
+# rule-loader: where rules are on.
+# Rules (rules/**/*.md) decide "what and when" (frontmatter conditions and
+# `default: on|off`). This file is the only place that decides "where".
+#
+# Order: rule default -> `disabled` (global off) -> matching [[repo]] blocks in
+# file order; a later block wins. Patterns are globs matched against the
+# normalized origin (host/owner/repo), the git common dir, the main checkout
+# root and the worktree root, so one entry covers every worktree.
+# Check a directory with: rule-loader status --cwd <dir>
+
+disabled = []
+
+[[repo]]
+match = ["github.com/bigforcegun/controol_loop"]
+enable = ["semble-search"]
+
+# [limits]          # characters per hook call
+# claude = 9000
+# codex = 6000
+# per_rule = 6000

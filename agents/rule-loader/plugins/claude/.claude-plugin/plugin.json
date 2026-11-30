@@ -1,0 +1,8 @@
+{
+  "name": "rule-loader",
+  "version": "0.1.0",
+  "description": "Inject rules from the central store in ~/.dotfiles/agents/rule-loader through session, subagent, prompt and file hooks.",
+  "author": { "name": "bigforcegun" },
+  "license": "MIT",
+  "keywords": ["rules", "hooks", "context"]
+}

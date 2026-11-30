@@ -1,0 +1,8 @@
+{
+  "name": "bfg-local",
+  "owner": { "name": "bigforcegun" },
+  "description": "Local plugins from ~/.dotfiles/agents/rule-loader",
+  "plugins": [
+    { "name": "rule-loader", "source": "./plugins/claude", "description": "Central rule store injected through hooks" }
+  ]
+}
