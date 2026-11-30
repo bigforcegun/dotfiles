@@ -60,7 +60,7 @@ the state file's basename (checked across every local agent).
 
 - New id is `uuid5(NAMESPACE_URL, "paseo-move:<old-sid>:<target-ws>")`. Deterministic on
   purpose: a rerun lands on the same file and the same agent instead of spawning a duplicate.
-- Only top-level `sessionId` / `cwd` / `gitBranch` are rewritten. Paths inside `message` and
+- (claude) Only top-level `sessionId` / `cwd` / `gitBranch` are rewritten. Paths inside `message` and
   `toolUseResult` are conversation history and stay as they were — which is why the moved
   agent must be told its cwd changed.
 - Claude's project dir is **not** a naive `[^a-zA-Z0-9] -> '-'` substitution. `claude_slug()`
@@ -79,6 +79,43 @@ the state file's basename (checked across every local agent).
   newest) *before* evicting same-sid copies from the target dir, or the eviction may take the
   copy you were about to clone.
 
+## Codex CLONE
+
+Codex keeps a thread in a rollout (`$CODEX_HOME/sessions/<y>/<m>/<d>/rollout-*-<id>.jsonl`)
+**and** in sqlite (`state_5.sqlite`, `thread_history_1.sqlite`, `session_index.jsonl`). A
+hand-copied rollout is unknown to the databases, so the claude recipe does not transfer. Codex
+forks itself instead: the script spawns `codex app-server` (stdio JSON-RPC, the binary the
+daemon's codex provider also runs, same `CODEX_HOME`) and calls
+
+```json
+{"method": "thread/fork", "params": {"threadId": "<sid>", "cwd": "<dst>", "excludeTurns": true,
+                                     "threadSource": "paseo_move_chat"}}
+```
+
+Verified on codex-cli 0.169.0: the fork's rollout is written immediately with the full history,
+`session_meta.cwd = <dst>`, `forked_from_id = <sid>`, and **no turn runs** — zero tokens. Then
+it is a fresh `importAgent` with the new thread id, like a claude CLONE. `codex exec … fork`
+is not an alternative: it needs a prompt and runs a model turn.
+
+- **Idempotency.** Fork ids are random (uuid7), so there is no deterministic id. A rerun scans
+  the first line of every rollout for `forked_from_id == sid`, `thread_source ==
+  "paseo_move_chat"` and `cwd == dst`. Not `originator`: a fork inherits that from its parent
+  whatever `clientInfo.name` says. A marked fork no agent holds — a run whose import failed
+  and whose `thread/delete` also failed — is reused, not forked again.
+- **Rollback** is `thread/delete` on the fork, and only for a fork this run created.
+- **`--host`** additionally needs `CODEX_HOME` pointed away from `~/.codex`, or the fork lands on
+  this machine while the import goes to the other daemon.
+- `runtimeInfo.sessionId` is not the thread to fork — see sessionId above.
+
+## Settings carry-over (both CLONEs)
+
+A CLONE is a fresh import and starts on provider defaults; REHOME does not need this because it
+unarchives the same record. After a verified import the script re-applies the original's
+`config.model`, `config.thinkingOptionId`, `config.modeId` through `setAgentModel` →
+`setAgentThinkingOption` → `setAgentMode` (model first: valid thinking options depend on it),
+skipping values that already match. A refused setter is a warning (`settingsFailed`), not a
+failure — the clone already exists. `providerOptions` and features are not carried.
+
 ## Locating the daemon client
 
 `js_runtime()` returns `(argv, env, client.js)`. The Desktop launcher
@@ -86,8 +123,12 @@ the state file's basename (checked across every local agent).
 script that execs the app's own Electron — `Frameworks/Paseo Helper.app/.../Paseo Helper` on
 macOS, `Paseo.bin`/`Paseo` elsewhere — with `ELECTRON_RUN_AS_NODE=1`. In that mode Electron is
 plain node **plus transparent `app.asar` reads**, so the client is imported in place from
-`Resources/app.asar/node_modules/@getpaseo/cli/dist/utils/client.js`. No system node, no npm
-package, no extraction; startup is ~50 ms. `rp()` uses the same runtime.
+`Resources/app.asar/node_modules/`: up to 0.18.1 that is `@getpaseo/cli/dist/utils/client.js`;
+from 0.18.2 the CLI is a minified esbuild bundle with no such module, and
+`scripts/paseo_client.mjs` rebuilds the same `connectToDaemon` from the public
+`@getpaseo/client/node/lean` + `@getpaseo/server/daemon-files` (env `PASEO_MOVE_NODE_MODULES`).
+Python cannot see inside `app.asar`, so which one exists is probed through Electron. No system
+node, no npm package, no extraction; startup is ~50 ms. `rp()` uses the same runtime.
 
 Lookup order: every `paseo` on `PATH`, then `/Applications/Paseo.app`. A Desktop launcher wins
 outright; an npm `@getpaseo/cli` is used only with `node` on `PATH`. `PASEO_CLIENT_JS` replaces
@@ -155,6 +196,10 @@ Changed — both broke this skill silently:
   flag for them. An unseeded sandbox home goes for the production port 6767. The eval stand
   seeds `config.json` and refuses to run if the daemon reports any other listen address.
 
+- **0.18.2 bundled the CLI** (esbuild, `dist/index.js` + `dist/chunks/`): `dist/utils/client.js`
+  is gone, every call died with `Cannot find module …/utils/client.js`. Fixed by the adapter
+  above; upstream source of truth is `packages/cli/src/utils/client.ts` → `connectSelectedDaemon`.
+
 ## Re-checking after an upgrade
 
 Pull these out of the new `app.asar` (`node_modules/@getpaseo/...`; the Desktop bundle ships no
@@ -165,7 +210,8 @@ depends on:
 @getpaseo/server  dist/server/server/agent/import-sessions.js
 @getpaseo/server  dist/server/server/session/workspace-provisioning/workspace-provisioning-service.js
 @getpaseo/client  dist/daemon-client.js            # importAgent, archiveAgent
-@getpaseo/cli     dist/utils/client.js             # connectToDaemon options shape
+@getpaseo/client  dist/node/lean.js                # createLeanHostClient (adapter, >= 0.18.2)
+@getpaseo/server  dist/server/server/daemon-files.js  # waitForDaemonReady, readLocalCredentialForTarget
 @getpaseo/cli     dist/commands/agent/import.js    # did --workspace finally appear?
 ```
 
@@ -198,13 +244,15 @@ Cases needing a provider CLI that is not installed report **SKIP**, not FAIL, an
 ignores them — "green" means nothing that ran is broken. The summary always names what it
 skipped, so a skip cannot quietly pass for coverage.
 
-17 cases: REHOME (id kept, workspace moved), label preservation, REHOME idempotency, no-op when
+19 cases: REHOME (id kept, workspace moved), label preservation, REHOME idempotency, no-op when
 already in target, CLONE (new session, history intact), CLONE idempotency, rollback after a failed
 import, broken client aborts before archiving, ambiguous name mutates nothing, CLONE into a
 >200-char path uses the hashed dir, typo'd flag rejected, running agent refused without `--force`,
 REHOME for codex, REHOME for opencode, `rp()` matches the daemon's
 `canonicalizeSync` (mis-cased path, symlinked-and-absent path), CLONE rollback restores the
-transcript and leaves no orphan, production state untouched.
+transcript and leaves no orphan, codex CLONE (fork with new cwd, history copied, idempotent
+rerun, mode carried over), codex CLONE rollback deletes the fork, production state untouched.
+The codex cases fork synthetic rollouts in the sandbox `CODEX_HOME` — still no provider call.
 
 Run it after any edit to `scripts/move_chat.py`. Green is the only acceptable state — the two
 bugs it pins (labels wiped on re-import, transcripts landing outside the hashed directory for

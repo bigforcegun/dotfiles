@@ -36,7 +36,7 @@ RESULTS = []
 FIXTURE_IDS = []         # every provider session this stand creates, for the leak check
 
 _src = open(SCRIPT).read().replace("\nmain()\n", "\n")
-_ns = {}
+_ns = {"__file__": SCRIPT}   # the script locates its sibling paseo_client.mjs by it
 exec(compile(_src, "move_chat", "exec"), _ns)
 slug = _ns["claude_slug"]
 # 0700 and unguessable: a fixed /tmp root is a symlink-swap target, and two
@@ -583,6 +583,81 @@ export async function connectToDaemon(o) {{
         assert s_ and not s_.get("archivedAt"), "CLONE must never archive the original"
         assert s_["workspaceId"] == A, f"original moved: {s_['workspaceId']}"
     case("CLONE rollback restores the transcript, leaves no orphan", c17)
+
+    def codex_rollouts(**match):
+        """{thread id: session_meta payload} for sandbox rollouts matching `match`."""
+        out = {}
+        for f in glob.glob(f"{T}/codex/sessions/**/rollout-*.jsonl", recursive=True):
+            p = json.loads(open(f).readline()).get("payload") or {}
+            if all(p.get(k) == v for k, v in match.items()):
+                out[p["id"]] = {**p, "__file__": f}
+        return out
+
+    # 18 codex CLONE: app-server thread/fork with a cwd override, then a fresh import.
+    # Also pins idempotency (fork ids are random, so it rests on session_meta) and the
+    # settings carry-over a fresh import would otherwise drop.
+    def c18():
+        if not shutil.which("codex"):
+            raise Skip("codex not installed")
+        tid = codex_fixture(f"{T}/repo", "codex-clone")
+        aid = import_provider("codex", tid, f"{T}/repo", A)
+        node(f"client.setAgentMode({json.dumps(aid)}, 'full-access')")
+        assert (state(aid).get("config") or {}).get("modeId") == "full-access", \
+            "fixture: setAgentMode did not stick"
+        r = move(aid[:8], C, "--apply")
+        assert r.returncode == 0, r.stderr or r.stdout
+        out = json.loads(r.stdout[r.stdout.index("{"):r.stdout.rindex("}") + 1])
+        new = out["agent"]
+        assert new != aid, "clone reused the original agent id"
+        ns = state(new)
+        nsid = ns["persistence"]["sessionId"]
+        FIXTURE_IDS.append(nsid)
+        wt = os.path.realpath(f"{T}/wt")
+        assert ns["provider"] == "codex" and ns["workspaceId"] == C, ns
+        assert os.path.realpath(ns["cwd"]) == wt, ns["cwd"]
+        assert nsid != tid, "clone shares the original thread"
+        forks = codex_rollouts(forked_from_id=tid)
+        assert list(forks) == [nsid], f"forks of the original: {list(forks)}"
+        meta = forks[nsid]
+        assert os.path.realpath(meta["cwd"]) == wt, f"fork cwd {meta['cwd']}"
+        assert "codex-clone line 3" in open(meta["__file__"]).read(), "history not copied"
+        assert (ns.get("config") or {}).get("modeId") == "full-access", \
+            f"mode not carried over: {ns.get('config')}"
+        o = state(aid)
+        assert o["workspaceId"] == A and not o.get("archivedAt"), "original touched"
+        assert o["persistence"]["sessionId"] == tid
+        n_agents = len(glob.glob(f"{T}/paseo/agents/*/*.json"))
+        r = move(aid[:8], C, "--apply")
+        assert r.returncode == 0 and "already imported" in r.stdout, r.stdout + r.stderr
+        assert len(glob.glob(f"{T}/paseo/agents/*/*.json")) == n_agents, "duplicate agent"
+        assert list(codex_rollouts(forked_from_id=tid)) == [nsid], "forked again on rerun"
+    case("CLONE works for codex (fork, idempotent, settings kept)", c18)
+
+    # 19 codex CLONE rollback: the fork is a real codex thread, so a failed import
+    # must delete it through codex, or every failed run leaves an orphan thread.
+    def c19():
+        if not shutil.which("codex"):
+            raise Skip("codex not installed")
+        tid = codex_fixture(f"{T}/repo", "codex-clonefail")
+        aid = import_provider("codex", tid, f"{T}/repo", A)
+        shim = f"{T}/shim-codex.mjs"
+        open(shim, "w").write(f"""
+import {{ connectToDaemon as real }} from '{CLIENT}';
+export async function connectToDaemon(o) {{
+  const c = await real(o);
+  c.importAgent = async () => {{ throw new Error('injected codex import failure'); }};
+  return c;
+}}
+""")
+        r = sh(sys.executable, SCRIPT, aid[:8], C, "--apply", "--host", HOST,
+               env={"PASEO_CLIENT_JS": shim})
+        assert r.returncode != 0, "should report failure"
+        assert "fork deleted" in r.stderr, r.stderr + r.stdout
+        assert not codex_rollouts(forked_from_id=tid), "orphan fork left behind"
+        assert tid in codex_rollouts(), "original rollout gone"
+        o = state(aid)
+        assert o["workspaceId"] == A and not o.get("archivedAt"), "original touched"
+    case("codex CLONE rollback deletes the fork", c19)
 
 
 def main():

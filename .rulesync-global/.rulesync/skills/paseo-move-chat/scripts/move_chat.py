@@ -9,19 +9,28 @@ transcript state are still read locally, so it requires PASEO_HOME to point at
 that daemon's state (this is how the eval stand drives a sandbox daemon).
 
 REHOME (same cwd):  archiveAgent + importAgent(workspaceId) -> same agent id.
-CLONE  (diff cwd):  cwd cannot change; clone the claude transcript under a
-                    deterministic new sessionId and import that. Original kept.
+CLONE  (diff cwd):  cwd cannot change; copy the session under a new id with the
+                    target cwd and import that. Original kept.
+                    claude: rewrite the transcript under a deterministic sessionId.
+                    codex:  `codex app-server` thread/fork with a cwd override
+                            (no turn, no tokens).
 
-Honours PASEO_HOME and CLAUDE_CONFIG_DIR, so it can be pointed at a sandbox.
+Honours PASEO_HOME, CLAUDE_CONFIG_DIR and CODEX_HOME, so it can be pointed at a sandbox.
 """
-import glob, json, os, re, shutil, struct, subprocess, sys, tempfile, time, unicodedata, uuid
+import glob, json, os, queue, re, shutil, struct, subprocess, sys, tempfile, threading, time
+import unicodedata, uuid
 
 PASEO_HOME = os.environ.get("PASEO_HOME") or os.path.expanduser("~/.paseo")
 PASEO_AGENTS = os.path.join(PASEO_HOME, "agents")
 CLAUDE_CFG = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
 CLAUDE_PROJ = os.path.join(CLAUDE_CFG, "projects")
+CODEX_HOME = os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex")
+# thread/fork's threadSource lands in the fork's session_meta.thread_source: it marks the
+# forks this script made, so a rerun finds its own fork instead of forking again.
+# (Not originator: a fork inherits that from its parent, whatever clientInfo says.)
+CODEX_MARK = "paseo_move_chat"
 _BAK = None
-TESTED = ("0.7", "0.8", "0.9")
+TESTED = ("0.7", "0.8", "0.9", "0.18")
 HOST = None
 PROJECT_DIR_LENGTH_CAP = 200
 
@@ -41,7 +50,31 @@ def die(msg, code=1):
 
 
 _RUNTIME = None
-ASAR_CLIENT = "app.asar/node_modules/@getpaseo/cli/dist/utils/client.js"
+CLI_CLIENT = os.path.join("@getpaseo", "cli", "dist", "utils", "client.js")
+# >= 0.18.2 the CLI is an esbuild bundle without utils/client.js; the adapter rebuilds
+# connectToDaemon from the public @getpaseo/client + @getpaseo/server/daemon-files.
+ADAPTER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "paseo_client.mjs")
+
+
+def _client_in(node_modules, exists=os.path.exists):
+    """(client.js, extra env) for a node_modules holding @getpaseo/*: the CLI's own
+    module where it still exists (<= 0.18.1), else the adapter pointed at it.
+    `exists` must see inside app.asar for Desktop — Python's os.path cannot."""
+    old = os.path.join(node_modules, CLI_CLIENT)
+    if exists(old):
+        return old, {}
+    if exists(os.path.join(node_modules, "@getpaseo", "client", "package.json")):
+        return ADAPTER, {"PASEO_MOVE_NODE_MODULES": node_modules}
+    return None, {}
+
+
+def _electron_exists(exe):
+    """os.path.exists as seen by Electron, which reads app.asar transparently."""
+    def exists(path):
+        r = subprocess.run([exe, "-e", "process.exit(require('fs').existsSync(process.argv[1]) ? 0 : 1)",
+                            path], capture_output=True, env={**os.environ, "ELECTRON_RUN_AS_NODE": "1"})
+        return r.returncode == 0
+    return exists
 
 
 def _npm_client(start):
@@ -55,8 +88,12 @@ def _npm_client(start):
             except Exception:
                 name = None
             if name == "@getpaseo/cli":
-                cand = os.path.join(d, "dist", "utils", "client.js")
-                return cand if os.path.exists(cand) else None
+                # <d>/node_modules for nested deps, else the hoisted parent of @getpaseo/
+                for nm in (os.path.join(d, "node_modules"), os.path.dirname(os.path.dirname(d))):
+                    cand, env = _client_in(nm)
+                    if cand:
+                        return cand, env
+                return None
         d = os.path.dirname(d)
     return None
 
@@ -84,8 +121,12 @@ def _desktop_runtime(start):
     exe = _desktop_exe(resources)
     if not exe:
         return None
-    return ([exe], {"ELECTRON_RUN_AS_NODE": "1", "PASEO_NODE_ENV": "production"},
-            os.path.join(resources, ASAR_CLIENT))
+    client, env = _client_in(os.path.join(resources, "app.asar", "node_modules"),
+                             _electron_exists(exe))
+    if not client:
+        return None
+    return ([exe], {"ELECTRON_RUN_AS_NODE": "1", "PASEO_NODE_ENV": "production", **env},
+            client)
 
 
 def path_bins():
@@ -117,7 +158,7 @@ def js_runtime():
         if not found:
             cand = _npm_client(b)
             if cand and shutil.which("node"):
-                found = (["node"], {}, cand)
+                found = (["node"], cand[1], cand[0])
         if found:
             break
     override = os.environ.get("PASEO_CLIENT_JS")
@@ -327,6 +368,122 @@ def newest_transcript(sid):
     return c[-1]
 
 
+class CodexAppServer:
+    """JSON-RPC over stdio to `codex app-server` — the binary the daemon's codex provider
+    runs, reading the same CODEX_HOME. thread/fork copies the history under a new thread
+    id with a new cwd and writes the rollout at once: no turn, no model call. Codex keeps
+    threads in sqlite next to the rollouts, so copying files by hand is not an option."""
+
+    def __init__(self, cwd, timeout=30):
+        exe = shutil.which("codex")
+        if not exe:
+            raise RuntimeError("`codex` is not on PATH")
+        self.timeout, self.n = timeout, 0
+        self.p = subprocess.Popen([exe, "app-server"], stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                  text=True, cwd=cwd)
+        # a reader thread, not select(): a text pipe buffers several lines at once and
+        # select() cannot see the ones already buffered
+        self.q = queue.Queue()
+        threading.Thread(target=self._pump, daemon=True).start()
+        try:
+            self.call("initialize", {"clientInfo": {"name": CODEX_MARK, "version": "1"}})
+            self._send({"method": "initialized"})
+        except Exception:
+            self.close()
+            raise
+
+    def _pump(self):
+        for line in self.p.stdout:
+            self.q.put(line)
+        self.q.put(None)
+
+    def _send(self, msg):
+        self.p.stdin.write(json.dumps(msg) + "\n")
+        self.p.stdin.flush()
+
+    def call(self, method, params):
+        self.n += 1
+        rid = self.n
+        self._send({"id": rid, "method": method, "params": params})
+        deadline = time.time() + self.timeout
+        while True:
+            try:
+                line = self.q.get(timeout=max(0.1, deadline - time.time()))
+            except queue.Empty:
+                raise RuntimeError(f"codex app-server: {method} timed out")
+            if line is None:
+                raise RuntimeError(f"codex app-server exited during {method}")
+            try:
+                msg = json.loads(line)
+            except ValueError:
+                continue
+            if msg.get("id") == rid and "method" not in msg:
+                if msg.get("error"):
+                    err = msg["error"]
+                    raise RuntimeError(f"codex {method}: {err.get('message', err)}")
+                return msg.get("result") or {}
+            if time.time() > deadline:
+                raise RuntimeError(f"codex app-server: {method} timed out")
+
+    def close(self):
+        try:
+            self.p.stdin.close()
+            self.p.wait(timeout=5)
+        except Exception:
+            self.p.kill()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+
+def codex_forks(sid, dst_cwd):
+    """Thread ids this script already forked from `sid` into `dst_cwd`, newest first.
+    Codex fork ids are random, so idempotency comes from the rollout's session_meta:
+    forked_from_id + our thread_source + cwd. Read-only; first line of each rollout."""
+    out = []
+    for f in glob.glob(f"{CODEX_HOME}/sessions/**/rollout-*.jsonl", recursive=True):
+        try:
+            with open(f, errors="replace") as fh:
+                meta = json.loads(fh.readline())
+        except (OSError, ValueError):
+            continue
+        p = meta.get("payload") or {}
+        if (meta.get("type") == "session_meta" and p.get("forked_from_id") == sid
+                and p.get("thread_source") == CODEX_MARK and p.get("id") and p.get("cwd")
+                and rp(p["cwd"]) == dst_cwd):
+            out.append((os.path.getmtime(f), p["id"]))
+    return [i for _, i in sorted(out, reverse=True)]
+
+
+# model before thinking: the thinking options a model accepts depend on the model
+SETTINGS = (("model", "setAgentModel"), ("thinkingOptionId", "setAgentThinkingOption"),
+            ("modeId", "setAgentMode"))
+
+
+def carry_settings(orig, new_id):
+    """A CLONE is a fresh import and starts on provider defaults; REHOME keeps them
+    because it unarchives the same record. Re-apply what the original ran with.
+    Best effort: the clone already exists, so a refused setter is a warning."""
+    want = orig.get("config") or {}
+    hits = glob.glob(f"{PASEO_AGENTS}/*/{new_id}.json")
+    have = (json.load(open(hits[0])).get("config") or {}) if hits else {}
+    applied, failed = {}, {}
+    for key, setter in SETTINGS:
+        v = want.get(key)
+        if not v or have.get(key) == v:
+            continue
+        try:
+            node(f"client.{setter}({json.dumps(new_id)}, {json.dumps(v)})")
+            applied[key] = v
+        except RuntimeError as e:
+            failed[key] = f"{v}: {e}"
+    return applied, failed
+
+
 def main():
     global HOST
     argv = sys.argv[1:]
@@ -374,9 +531,12 @@ def main():
         return
 
     mode = "REHOME" if src_cwd == dst_cwd else "CLONE"
-    if mode == "CLONE" and provider != "claude":
-        die(f"CLONE supports claude only (provider={provider}). "
-            "opencode: move-session first; codex: no recipe.")
+    if mode == "CLONE" and provider not in ("claude", "codex"):
+        die(f"CLONE supports claude and codex only (provider={provider}). "
+            "opencode: move-session first, then rerun.")
+    if mode == "CLONE" and provider == "codex" and HOST and rp(CODEX_HOME) == rp("~/.codex"):
+        die("--host with a codex CLONE needs CODEX_HOME pointed at that daemon's codex "
+            "state too, or the fork lands in THIS machine's ~/.codex.", 2)
     status = a.get("lastStatus")
     if status not in (None, "idle", "archived") and not force:
         die(f"agent is {status}; archiving a live agent is untested. "
@@ -387,6 +547,11 @@ def main():
         node("Promise.resolve({})")
     except RuntimeError as e:
         die(f"cannot drive the daemon through {client}: {e}")
+    if mode == "CLONE" and provider == "codex":
+        try:                      # same reasoning: prove the fork channel before --apply
+            CodexAppServer(dst_cwd).close()
+        except (OSError, RuntimeError) as e:
+            die(f"cannot start `codex app-server` for the fork: {e}")
     ver = paseo_version()
     if not ver.startswith(TESTED):
         print(f"warn: daemon {ver} is outside the tested range {TESTED}; "
@@ -443,6 +608,53 @@ def main():
                     f"    {sys.argv[0]} {a['id'][:8]} {orig_ws} --apply\n"
                     f"  State backup: {B}")
             die("rolled back, agent left where it was")
+    elif provider == "codex":
+        forks = codex_forks(sid, dst_cwd)
+        new_sid, made = None, False
+        for tid in forks:
+            done = agent_by_session(tid)
+            if not done:
+                continue
+            if done.get("workspaceId") == ws["workspaceId"]:
+                print(f"clone already imported: {done['id']} ws={done.get('workspaceId')}")
+                return
+            die(f"clone {done['id']} already exists but sits in {done.get('workspaceId')}, "
+                "not the requested target. Move or archive that one first.")
+        if forks:
+            new_sid = forks[0]        # a fork from a run whose import never landed
+            print(f"fork: reusing {new_sid}")
+        else:
+            try:
+                with CodexAppServer(dst_cwd) as cx:
+                    t = cx.call("thread/fork", {"threadId": sid, "cwd": dst_cwd,
+                                                "excludeTurns": True,
+                                                "threadSource": CODEX_MARK})["thread"]
+            except (OSError, RuntimeError, KeyError) as e:
+                die(f"codex fork failed ({e}); nothing imported, original untouched")
+            new_sid, made = t["id"], True
+            if rp(t.get("cwd") or "") != dst_cwd:
+                die(f"codex fork {new_sid} recorded cwd {t.get('cwd')!r}, not {dst_cwd}; "
+                    f"not importing it. Rollout: {t.get('path')}")
+            print(f"fork: {sid} -> {new_sid}  {t.get('path')}")
+        try:
+            r = node("client.importAgent(%s)" % json.dumps(
+                {"provider": "codex", "sessionId": new_sid,
+                 "cwd": dst_cwd, "workspaceId": ws["workspaceId"], **lbl}))
+        except RuntimeError as e:
+            landed = wait_for_session(new_sid)
+            if landed:
+                die(f"the client reported an error ({e}) but agent {landed['id']} now holds "
+                    f"the forked thread in {landed.get('workspaceId')} — the import landed. "
+                    f"Nothing rolled back; check `paseo agent ls`. Backup: {B}")
+            gone = "fork kept, a rerun reuses it"
+            if made:
+                try:
+                    with CodexAppServer(dst_cwd) as cx:
+                        cx.call("thread/delete", {"threadId": new_sid})
+                    gone = "fork deleted"
+                except (OSError, RuntimeError) as e2:
+                    gone = f"could not delete fork {new_sid} ({e2}); a rerun reuses it"
+            die(f"clone import failed ({e}); rolled back ({gone}). Original untouched.")
     else:
         new_sid = str(uuid.uuid5(uuid.NAMESPACE_URL,
                                  f"paseo-move:{sid}:{ws['workspaceId']}"))
@@ -535,11 +747,19 @@ def main():
             f"check `paseo agent ls`. Backups: {B}")
     ok = (fresh.get("workspaceId") == ws["workspaceId"] and rp(fresh["cwd"]) == dst_cwd
           and not fresh.get("archivedAt"))
-    print(json.dumps({"agent": fresh["id"], "title": fresh.get("title"),
-                      "cwd": fresh["cwd"], "workspaceId": fresh.get("workspaceId"),
-                      "archived": bool(fresh.get("archivedAt")),
-                      "labels": fresh.get("labels"),
-                      "verified": ok, "backups": B}, ensure_ascii=False, indent=2))
+    report = {"agent": fresh["id"], "title": fresh.get("title"),
+              "cwd": fresh["cwd"], "workspaceId": fresh.get("workspaceId"),
+              "archived": bool(fresh.get("archivedAt")),
+              "labels": fresh.get("labels"),
+              "verified": ok, "backups": B}
+    if mode == "CLONE" and ok:
+        applied, failed = carry_settings(a, fresh["id"])
+        report["settings"] = applied
+        if failed:
+            report["settingsFailed"] = failed
+            print("warn: could not carry over " + ", ".join(failed) +
+                  "; set them in the UI", file=sys.stderr)
+    print(json.dumps(report, ensure_ascii=False, indent=2))
     if mode == "CLONE":
         print("reminder: tell the agent its cwd changed; original kept as backup")
     sys.exit(0 if ok else 1)

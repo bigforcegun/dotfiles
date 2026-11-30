@@ -47,22 +47,27 @@ be live in the workspaces you are about to touch, and a move archives before it 
 ## Reading the dry-run
 
 - **`mode=REHOME`** — same cwd. Same agent id, just relocated. No tail.
-- **`mode=CLONE`** — different cwd, which cannot be changed. The transcript is copied under
-  a new sessionId, so you get a *second* chat with the same history and a new id. The
-  original stays put as the backup — ask before archiving it, never clean up unprompted.
-  Tell the moved agent its working directory changed, or it keeps editing the old checkout.
+- **`mode=CLONE`** — different cwd, which cannot be changed. The session is copied under
+  a new id, so you get a *second* chat with the same history and a new id. The original
+  stays put as the backup — ask before archiving it, never clean up unprompted. Model,
+  thinking level and mode are re-applied to the clone (`"settings"` in the output; a
+  `settingsFailed` entry must be set by hand). Tell the moved agent its working directory
+  changed, or it keeps editing the old checkout.
+  - claude: the transcript is rewritten under a deterministic sessionId.
+  - codex: `codex app-server` forks the thread with the new cwd (`thread/fork`) — no
+    model turn, no tokens. Needs `codex` on `PATH`; the dry-run starts it once to check.
 - **`FAIL: workspace '...': N matches`** — ambiguous name. Re-run with the `wks_…` id.
 - **`FAIL: agent is <status>`** — the chat is not idle. Archiving a live agent is untested:
   stop it and rerun. `--force` exists, but reach for it only if the user says so.
-- **`provider=codex` + CLONE** — refused, no recipe exists. For `opencode`, move the session
-  on the opencode server first (`POST /experimental/control-plane/move-session`), then rerun.
+- **`provider=opencode` + CLONE** — refused. Move the session on the opencode server first
+  (`POST /experimental/control-plane/move-session`), then rerun.
 
 ## If it breaks
 
 Backups land in a private `paseo-move-*` directory under the system temp dir; the path is
 printed on every `--apply`. A failed import is rolled back automatically — REHOME re-imports
-the agent where it was, CLONE puts the evicted transcript back and deletes the half-written
-clone. If a rollback also fails the script says exactly what it could not undo, and for
+the agent where it was, a claude CLONE puts the evicted transcript back and deletes the
+half-written clone, a codex CLONE deletes the fork through `thread/delete`. If a rollback also fails the script says exactly what it could not undo, and for
 REHOME prints the rerun that un-archives the agent. An agent that is archived and invisible
 is recovered by running this same script against the workspace it should live in.
 
