@@ -1,0 +1,18 @@
+title = "dotfiles gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "VSCodium keybindings use JSON key fields for keyboard shortcuts, not API keys"
+condition = "AND"
+paths = [
+    '''^Library/Application Support/VSCodium/User/keybindings\.json$''',
+]
+regexTarget = "line"
+regexes = [
+    '''^\s*"key"\s*:\s*"[^"]+"\s*,?\s*$''',
+]

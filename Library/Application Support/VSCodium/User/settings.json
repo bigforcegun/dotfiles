@@ -1,0 +1,78 @@
+{
+    "explorer.confirmDelete": false,
+    "telemetry.enableTelemetry": false,
+    "workbench.editor.highlightModifiedTabs": true,
+    "vs-kubernetes": {
+        "vscode-kubernetes.minikube-path.linux": "/home/bigforcegun/.vs-kubernetes/tools/minikube/linux-amd64/minikube",
+        "vscode-kubernetes.helm-path.mac": "/Users/bigforcegun/.vs-kubernetes/tools/helm/darwin-arm64/helm",
+        "vscode-kubernetes.kubectl-path.mac": "/Users/bigforcegun/.vs-kubernetes/tools/kubectl/kubectl",
+        "vscode-kubernetes.minikube-path.mac": "/Users/bigforcegun/.vs-kubernetes/tools/minikube/darwin-arm64/minikube"
+    },
+    "rest-client.previewOption": "exchange",
+    "workbench.colorTheme": "Gruvbox Light (Medium)",
+    "git.confirmSync": false,
+    "window.autoDetectColorScheme": true,
+    "[shellscript]": {
+        "editor.defaultFormatter": "foxundermoon.shell-format"
+    },
+    "markdownlint.config": {},
+    "[markdown]": {
+        "editor.defaultFormatter": "DavidAnson.vscode-markdownlint"
+    },
+    "telemetry.telemetryLevel": "off",
+    "workbench.preferredLightColorTheme": "Gruvbox Light (Medium)",
+    "[xml]": {
+        "editor.defaultFormatter": "DotJoshJohnson.xml"
+    },
+    "rest-client.requestNameAsResponseTabTitle": true,
+    "rest-client.previewResponseInUntitledDocument": true,
+    "editor.renderWhitespace": "all",
+    "explorer.confirmDragAndDrop": false,
+    "workbench.editor.pinnedTabsOnSeparateRow": true,
+    "workbench.activityBar.orientation": "vertical",
+    "editor.formatOnSave": true,
+    "scm.defaultViewMode": "tree",
+    "editor.fontSize": 13,
+    "editor.fontFamily": "'JetBrains Mono', Menlo, Monaco, 'Courier New', monospace",
+    "workbench.fontAliasing": "antialiased",
+    "go.gopath": "/Users/bigforcegun/go/",
+    "go.lintTool": "golangci-lint-v2",
+    "go.goroot": "/opt/homebrew/Cellar/go@1.24/1.24.7/libexec",
+    "go.formatTool": "gofmt",
+    "terminal.integrated.minimumContrastRatio": 1,
+    "terminal.integrated.detectLocale": "off",
+    "terminal.integrated.customGlyphs": false,
+    "terminal.integrated.allowChords": false,
+    "terminal.integrated.defaultProfile.osx": "zsh",
+    "git.enableSmartCommit": true,
+    "[dockercompose]": {
+        "editor.insertSpaces": true,
+        "editor.tabSize": 2,
+        "editor.autoIndent": "advanced",
+        "editor.defaultFormatter": "redhat.vscode-yaml"
+    },
+    "[github-actions-workflow]": {
+        "editor.defaultFormatter": "redhat.vscode-yaml"
+    },
+    "git.blame.editorDecoration.enabled": true,
+    "notebook.lineNumbers": "on",
+    "window.commandCenter": true,
+    "diffEditor.ignoreTrimWhitespace": false,
+    "editor.fontLigatures": true,
+    "editor.fontWeight": "normal",
+    "chatgpt.reviewDelivery": "detached",
+    "terminal.integrated.commandsToSkipShell": [
+        "kilo-code.new.agentManagerOpen",
+        "kilo-code.new.agentManager.showTerminal",
+        "kilo-code.new.agentManager.runScript"
+    ],
+    "kilo-code.new.claudeCodeCompat": true,
+    "claudeCode.preferredLocation": "sidebar",
+    "kilo-code.new.showTaskTimeline": true,
+    "kilo-code.new.agentWorkStyle": "skipped",
+    "git.repositoryScanMaxDepth": 3,
+    "git.autoRepositoryDetection": true,
+    "git.detectWorktrees": true,
+    "workbench.iconTheme": "vscode-jetbrains-icon-theme-2023-auto",
+    "workbench.preferredDarkColorTheme": "Gruvbox Dark (Hard)"
+}
