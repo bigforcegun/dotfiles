@@ -14,7 +14,7 @@ description: >
   requests (general knowledge, prose, translation, summaries, recipes).
 targets:
   - '*'
-opencode:
+opencodev1:
   license: MIT
 disable-model-invocation: true
 codexcli:

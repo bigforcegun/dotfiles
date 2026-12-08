@@ -1,9 +1,10 @@
 {
   "$schema": "https://github.com/dyoshikawa/rulesync/releases/latest/download/config-schema.json",
   "targets": [
-    "opencode",
+    "opencodev1",
     "claudecode",
-    "codexcli"
+    "codexcli",
+    "antigravity-cli"
   ],
   "features": [
     "rules",

@@ -1,7 +1,7 @@
 ---
 root: true
 targets:
-  - 'opencode'
+  - 'opencodev1'
 globs:
   - '**/*'
 ---

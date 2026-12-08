@@ -259,8 +259,21 @@ plugins() {
   done < <(jq -r '.[] | [.id, .status, (.installation.identity.kind // "directory"), .path, (.enabled|tostring)] | @tsv' <<<"$list")
 }
 
+# gh fails transiently under load; an empty body must never be compared as if it were upstream,
+# or every fetch error is reported as drift. Retries, then fails loudly (non-zero, no output).
+gh_retry() {
+  local out try
+  for try in 1 2 3; do
+    out=$(gh api "$@" 2>/dev/null) && [[ -n "$out" ]] && { printf '%s\n' "$out"; return 0; }
+    sleep "$try"
+  done
+  return 1
+}
+
 upstream_file_from() {
-  gh api "repos/$1/contents/$2?ref=$3" --jq .content 2>/dev/null | base64 -d
+  local content
+  content=$(gh_retry "repos/$1/contents/$2?ref=$3" --jq .content) || return 1
+  base64 -d <<<"$content"
 }
 
 upstream_file() {
@@ -285,7 +298,7 @@ daemon_tag() {
 }
 
 upstream_skills() {
-  gh api "repos/$upstream/git/trees/$1?recursive=1" --jq '.tree[].path | select(test("^skills/[^/]+/SKILL.md$")) | split("/")[1]' 2>/dev/null
+  gh_retry "repos/$upstream/git/trees/$1?recursive=1" --jq '.tree[].path | select(test("^skills/[^/]+/SKILL.md$")) | split("/")[1]'
 }
 
 # Vendored skills: body must equal upstream at the daemon's tag; only frontmatter is local.
@@ -300,8 +313,9 @@ vendor_skills() {
       warn "skill $skill exists upstream but not in $global_dir/skills"
       continue
     fi
-    upstream_body=$(upstream_file "skills/$skill/SKILL.md" "$tag")
-    if ! diff -q <(strip_frontmatter <<<"$upstream_body") <(strip_frontmatter <"$local_file") >/dev/null; then
+    if ! upstream_body=$(upstream_file "skills/$skill/SKILL.md" "$tag"); then
+      problem "skill $skill: cannot fetch upstream SKILL.md at $tag (not compared, not drift)"
+    elif ! diff -q <(strip_frontmatter <<<"$upstream_body") <(strip_frontmatter <"$local_file") >/dev/null; then
       problem "skill $skill body differs from $tag"
     elif [[ "$(frontmatter_description <<<"$upstream_body")" != "$(frontmatter_description <"$local_file")" ]]; then
       problem "skill $skill description differs from $tag"

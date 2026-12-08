@@ -3,7 +3,7 @@ name: opencode-skill-creator
 description: Create, test, evaluate, optimize, and package OpenCode skills with the opencode-skill-creator plugin. Use when users explicitly mention opencode-skill-creator, OpenCode Skill Creator, creating an OpenCode skill, editing an OpenCode SKILL.md, running skill evals, benchmarking skill performance, or optimizing an OpenCode skill description. Do not use for generic Claude Code or Superpowers skill creation unless the user asks to port that workflow to OpenCode.
 # upstream: opencode-skill-creator@0.2.25 — pristine, do not fork here
 targets:
-  - 'opencode'
+  - 'opencodev1'
 ---
 
 # OpenCode Skill Creator

@@ -229,8 +229,13 @@ it makes **zero provider calls and costs no tokens**, and it asserts the real `~
 unchanged when it finishes.
 
 ```bash
-python3 references/eval_run.py      # ~1 min;  --keep leaves the stand up,  --port N if 6798 is busy
+python3 references/eval_run.py      # ~1 min;  --keep leaves the stand up,  --port N pins a port
 ```
+
+Each case prints its duration. Every external call is bounded by `--timeout SEC` (default 120);
+one that hits it fails its case with `timed out after …: <command>` and its process group is
+killed. A run far over a minute, or timeouts, means a slow daemon or provider on this host, not
+a broken script.
 
 The stand root is a private `tempfile.mkdtemp()` (0700) and the opencode fixture binds an
 ephemeral port, so it cannot collide with a real `opencode serve` or with a second run. The

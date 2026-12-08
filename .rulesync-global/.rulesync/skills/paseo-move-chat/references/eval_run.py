@@ -5,10 +5,16 @@ Runs zero provider calls — transcripts are synthesized on disk, so this costs 
 tokens and never touches the real daemon. Exits non-zero if any case fails or if
 the production state was modified.
 
-usage: eval_run.py [--keep] [--port N]
+usage: eval_run.py [--keep] [--port N] [--timeout SEC]
 
 The daemon and the opencode fixture bind OS-assigned free ports by default;
 --port only exists to pin one for debugging.
+
+Every external call (CLI, move_chat.py run, fixture client call) is bounded by
+--timeout (default 120s; a healthy call takes 1-20s). A call that hits it fails its
+case as ERROR with "timed out" instead of hanging the run; the whole process group
+is killed so no node/paseo grandchild is orphaned. Each case prints its duration —
+a healthy full run is about a minute, so slow cases point at the daemon, not here.
 
 Cases that need a provider CLI that is not installed are reported as SKIP, not
 FAIL: green means "nothing that ran is broken".
@@ -29,7 +35,9 @@ PORT = (int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv
         else pick_port())
 HOST = f"127.0.0.1:{PORT}"
 KEEP = "--keep" in sys.argv
-SKIP = object()          # sentinel: recorded, but not a failure
+CALL_TIMEOUT = (float(sys.argv[sys.argv.index("--timeout") + 1]) if "--timeout" in sys.argv
+                else 120.0)
+SKIP = object()         # sentinel: recorded, but not a failure
 CLIENT = None
 ENV = {}
 RESULTS = []
@@ -38,6 +46,23 @@ FIXTURE_IDS = []         # every provider session this stand creates, for the le
 _src = open(SCRIPT).read().replace("\nmain()\n", "\n")
 _ns = {"__file__": SCRIPT}   # the script locates its sibling paseo_client.mjs by it
 exec(compile(_src, "move_chat", "exec"), _ns)
+
+
+class _BoundedSubprocess:
+    """The exec'd script's `subprocess`, with a default timeout on run(). Only the
+    stand's in-process use of the script (fixture imports, rp()) sees it; the
+    move_chat.py runs under test are separate processes bounded by sh() instead,
+    so the script's own behaviour is untouched."""
+    def __getattr__(self, name):
+        return getattr(subprocess, name)
+
+    @staticmethod
+    def run(*a, **kw):
+        kw.setdefault("timeout", CALL_TIMEOUT)
+        return subprocess.run(*a, **kw)
+
+
+_ns["subprocess"] = _BoundedSubprocess()
 slug = _ns["claude_slug"]
 # 0700 and unguessable: a fixed /tmp root is a symlink-swap target, and two
 # concurrent runs would stomp each other.
@@ -49,9 +74,24 @@ class Skip(Exception):
     """A case that cannot run here. Not a failure — see case()."""
 
 
-def sh(*cmd, env=None, **kw):
-    return subprocess.run(cmd, capture_output=True, text=True,
-                          env={**os.environ, **ENV, **(env or {})}, **kw)
+def sh(*cmd, env=None, timeout=None):
+    """subprocess.run with a hard bound. Own session, so a timeout kills the whole
+    group (move_chat.py -> node) instead of orphaning the grandchild. A detaching
+    child (`paseo daemon start`) leaves the group before we could kill it; its pid
+    file is what teardown() uses."""
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                         env={**os.environ, **ENV, **(env or {})}, start_new_session=True)
+    limit = timeout or CALL_TIMEOUT
+    try:
+        out, err = p.communicate(timeout=limit)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        p.communicate()
+        raise RuntimeError(f"timed out after {limit:.0f}s: {' '.join(map(str, cmd))[:160]}")
+    return subprocess.CompletedProcess(cmd, p.returncode, out, err)
 
 
 def node(call):
@@ -186,19 +226,21 @@ def move(*args):
 
 # ---------------------------------------------------------------- harness
 def case(name, fn):
+    t0 = time.monotonic()
+    dt = lambda: f"({time.monotonic() - t0:.1f}s)"
     try:
         fn()
         RESULTS.append((name, None))
-        print(f"  PASS  {name}")
+        print(f"  PASS  {name} {dt()}")
     except Skip as e:
         RESULTS.append((name, SKIP))
-        print(f"  SKIP  {name}: {e}")
+        print(f"  SKIP  {name}: {e} {dt()}")
     except AssertionError as e:
         RESULTS.append((name, str(e)))
-        print(f"  FAIL  {name}: {e}")
+        print(f"  FAIL  {name}: {e} {dt()}")
     except Exception as e:
         RESULTS.append((name, f"{type(e).__name__}: {e}"))
-        print(f"  ERROR {name}: {type(e).__name__}: {e}")
+        print(f"  ERROR {name}: {type(e).__name__}: {e} {dt()}")
 
 
 def setup():
@@ -242,11 +284,17 @@ def setup():
     json.dump({"version": 1, "daemon": {"listen": HOST, "relay": {"enabled": False}}},
               open(f"{T}/paseo/config.json", "w"))
     sh("paseo", "daemon", "start", "--home", f"{T}/paseo")
-    for _ in range(40):
+    # Readiness is the listen address below, not a fixed sleep: a busy host has taken
+    # longer than 10s to answer status, and the guard then refused a healthy stand.
+    started, deadline = time.monotonic(), time.monotonic() + 60
+    while True:
         time.sleep(0.25)
         r = sh("paseo", "daemon", "status", "--json", "--home", f"{T}/paseo")
-        if r.returncode == 0:
+        if r.returncode == 0 and json.loads(r.stdout or "{}").get("listen"):
             break
+        if time.monotonic() > deadline:
+            break
+    print(f"daemon ready in {time.monotonic() - started:.1f}s")
     listen = json.loads(r.stdout or "{}").get("listen")
     if listen != HOST:
         raise SystemExit(f"sandbox daemon listens on {listen!r}, not {HOST} — refusing "
@@ -289,9 +337,14 @@ def teardown():
 def real_daemon_identity():
     """Restarting the real daemon leaves agent state identical, so the snapshot below
     cannot see it. Pin the daemon's own identity too."""
-    r = subprocess.run(["paseo", "daemon", "status", "--json"], capture_output=True,
-                       text=True, env={k: v for k, v in os.environ.items()
-                                       if k not in ("PASEO_HOME", "PASEO_LISTEN")})
+    try:
+        r = subprocess.run(["paseo", "daemon", "status", "--json"], capture_output=True,
+                           text=True, timeout=CALL_TIMEOUT,
+                           env={k: v for k, v in os.environ.items()
+                                if k not in ("PASEO_HOME", "PASEO_LISTEN")})
+    except subprocess.TimeoutExpired:
+        # unprovable, not "unchanged": before/after then differ and the check FAILs
+        return ("status timed out", time.monotonic())
     try:
         d = json.loads(r.stdout)
         return (d.get("serverId"), d.get("pid"), d.get("startedAt"))
@@ -661,6 +714,7 @@ export async function connectToDaemon(o) {{
 
 
 def main():
+    t0 = time.monotonic()
     before = prod_snapshot()
     try:
         run_cases()
@@ -690,7 +744,8 @@ def main():
     skipped = [n for n, e in RESULTS if e is SKIP]
     ran = len(RESULTS) - len(skipped)
     print(f"\n{ran - len(bad)}/{ran} passed" +
-          (f", {len(skipped)} skipped ({', '.join(skipped)})" if skipped else ""))
+          (f", {len(skipped)} skipped ({', '.join(skipped)})" if skipped else "") +
+          f" in {time.monotonic() - t0:.0f}s")
     sys.exit(1 if bad else 0)
 
 
