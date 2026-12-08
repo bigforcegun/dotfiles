@@ -118,6 +118,11 @@ link "Library/LaunchAgents/com.bigforcegun.mcp-proxy.plist"
 # codex-oauth-proxy (dvcrn) — OpenAI-compatible API over ChatGPT Codex OAuth quota
 link "Library/LaunchAgents/com.bigforcegun.codex-oauth-proxy.plist"
 
+## VSCodium (extensions list: Library/Application Support/VSCodium/extensions.txt)
+
+link "Library/Application Support/VSCodium/User/settings.json"
+link "Library/Application Support/VSCodium/User/keybindings.json"
+
 ## Yabay
 
 link ".config/yabai/yabairc"
