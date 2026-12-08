@@ -56,3 +56,5 @@ CLAUDE.MD
 .mcp.json
 .mcp.jsonc
 .curated
+.agents/hooks.json
+.agents/mcp_config.json

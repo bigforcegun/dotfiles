@@ -100,6 +100,5 @@
     "@ramtinj95/opencode-tokenscope@1.8.1",
     "opencode-skill-creator@0.3.5",
     "opencode-rules@1.0.0"
-  ],
-  "mcp": {}
+  ]
 }

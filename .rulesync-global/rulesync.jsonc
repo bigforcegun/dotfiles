@@ -1,9 +1,12 @@
 {
   "$schema": "https://github.com/dyoshikawa/rulesync/releases/latest/download/config-schema.json",
   "targets": [
-    "opencode",
+    "opencodev1",
     "claudecode",
-    "codexcli"
+    "codexcli",
+    // Google Antigravity CLI (agy): ~/.gemini/GEMINI.md + ~/.gemini/config/,
+    // ~/.gemini/antigravity-cli/{skills,global_workflows,settings.json}
+    "antigravity-cli"
   ],
   "features": [
     "rules",
@@ -18,6 +21,9 @@
     "."
   ],
   "delete": true,
+  // Keep skill dirs rulesync did not create (e.g. Claude's account-synced
+  // ~/.claude/skills/synced). Removing a source skill then needs a manual rm.
+  "preserveUnownedSkills": true,
   "verbose": false,
   "silent": false,
   "global": true,
@@ -36,6 +42,12 @@
     {
       "source": "https://github.com/yoshiko-pg/difit",
       "transport": "git"
+    },
+    {
+      "source": "https://github.com/DheerG/context-doctor",
+      "transport": "git",
+      "path": "plugins/context-doctor/skills",
+      "skills": ["diagnose-agent-context"]
     }
   ]
 }

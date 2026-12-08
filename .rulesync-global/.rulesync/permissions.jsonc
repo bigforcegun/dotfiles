@@ -38,7 +38,7 @@
       "credentials/": "deny"
     }
   },
-  "opencode": {
+  "opencodev1": {
     "permission": {
       "*": "allow",
       "external_directory": "ask",
@@ -93,6 +93,38 @@
         "*.local.json": "deny",
         "**/.env": "deny",
         "credentials/**": "deny"
+      }
+    }
+  },
+  "antigravity-cli": {
+    "permission": {
+      // Antigravity matches commands word by word: a leading "*" is unexpressible,
+      // so the shared "*brew install*" denies are skipped and, with them, the
+      // shared "bash: *" allow. Literal first-word prefixes replace shared bash.
+      "bash": {
+        "*": "allow",
+        "brew install": "deny",
+        "brew reinstall": "deny",
+        "brew uninstall": "deny",
+        "brew remove": "deny",
+        "brew cask install": "deny",
+        "brew cask uninstall": "deny",
+        "port install": "deny",
+        "port uninstall": "deny",
+        "sudo port install": "deny",
+        "sudo port uninstall": "deny",
+        "mas install": "deny",
+        "mas uninstall": "deny",
+        "installer": "deny",
+        "sudo installer": "deny",
+        "softwareupdate --install": "deny",
+        "softwareupdate -i": "deny",
+        "sudo softwareupdate --install": "deny",
+        "sudo softwareupdate -i": "deny",
+        "pkgutil --forget": "deny",
+        "sudo pkgutil --forget": "deny",
+        "rulesync generate": "deny",
+        "npx rulesync generate": "deny"
       }
     }
   },

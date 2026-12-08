@@ -2,6 +2,9 @@
 set -euo pipefail
 
 MCP_CTX_ROOT="${MCP_CTX_ROOT:-$HOME/.config/rulesync/contexts}"
+# Explicit list: "*" expands to every rulesync target, incl. both opencode (2.x)
+# and opencodev1 (1.x) writing the same opencode.json.
+MCP_CTX_TARGETS="${MCP_CTX_TARGETS:-claudecode,cursor,codexcli,opencodev1}"
 
 usage() {
   cat >&2 <<EOF
@@ -63,5 +66,5 @@ fi
 exec rulesync generate \
   --input-root "$root" \
   --output-roots "$out" \
-  --targets "*" \
+  --targets "$MCP_CTX_TARGETS" \
   --features "*"

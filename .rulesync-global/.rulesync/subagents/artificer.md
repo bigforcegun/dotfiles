@@ -15,7 +15,7 @@ claudecode:
 codexcli:
   model: gpt-6-luna
   model_reasoning_effort: max
-opencode:
+opencodev1:
   mode: subagent
   model: openai/gpt-6-luna
   variant: max

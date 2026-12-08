@@ -601,6 +601,16 @@
       },
       "enabled": true,
       "quarantined": false
+    },
+    {
+      "name": "tripo-studio",
+      "url": "https://msapi.tripo3d.ai/mcp",
+      "protocol": "streamable-http",
+      "oauth": {
+        "scopes": ["offline_access", "asset:read", "asset:download", "asset:upload", "asset:create", "asset:edit", "task:read", "task:cancel"]
+      },
+      "enabled": true,
+      "quarantined": false
     }
   ],
   "observability": {
@@ -693,6 +703,7 @@
         "blender",
         "godot",
         "tripo-api",
+        "tripo-studio",
         "semble",
         "context7"
       ]
