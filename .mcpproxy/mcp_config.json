@@ -344,7 +344,9 @@
         "client_id": "${env:SALOTECH_FIGMA_CLIENT_ID}",
         "client_secret": "${env:SALOTECH_FIGMA_CLIENT_SECRET}",
         "redirect_uri": "${env:SALOTECH_FIGMA_REDIRECT_URI}",
-        "scopes": ["mcp:connect"]
+        "scopes": [
+          "mcp:connect"
+        ]
       },
       "enabled": true,
       "quarantined": false
@@ -368,7 +370,7 @@
         "Authorization": "Basic ${env:SALOTECH_JENKINS_BASIC_AUTH}"
       },
       "oauth": null,
-      "enabled": true,
+      "enabled": false,
       "quarantined": false
     },
     {
@@ -607,7 +609,16 @@
       "url": "https://msapi.tripo3d.ai/mcp",
       "protocol": "streamable-http",
       "oauth": {
-        "scopes": ["offline_access", "asset:read", "asset:download", "asset:upload", "asset:create", "asset:edit", "task:read", "task:cancel"]
+        "scopes": [
+          "offline_access",
+          "asset:read",
+          "asset:download",
+          "asset:upload",
+          "asset:create",
+          "asset:edit",
+          "task:read",
+          "task:cancel"
+        ]
       },
       "enabled": true,
       "quarantined": false
