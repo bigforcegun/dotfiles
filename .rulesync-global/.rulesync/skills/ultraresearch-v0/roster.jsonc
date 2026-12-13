@@ -1,0 +1,31 @@
+// Role & family map for ultraresearch (OMO-style declarative roster).
+// Materialize into Paseo create_agent: provider -> provider, modeId/thinkingOptionId -> settings.
+{
+  "active_triad": ["claude", "codex", "google"],
+  "families": {
+    "claude": {
+      "max_workers": 3,
+      "flagship": { "provider": "claude/claude-opus-5-5", "modeId": "auto", "thinkingOptionId": "high" },
+      "judge":    { "provider": "claude/claude-opus-5-5", "modeId": "auto", "thinkingOptionId": "high" },
+      "crawler":  { "provider": "claude/claude-haiku-5-5", "modeId": "auto", "thinkingOptionId": "medium" }
+    },
+    "codex": {
+      "max_workers": 8,
+      "flagship": { "provider": "codex/gpt-6.2-astra", "modeId": "full-access", "thinkingOptionId": "high" },
+      "judge":    { "provider": "codex/gpt-6.2-astra", "modeId": "full-access", "thinkingOptionId": "xhigh" },
+      "crawler":  { "provider": "codex/gpt-6-luna",    "modeId": "full-access", "thinkingOptionId": "medium" }
+    },
+    "google": {
+      "max_workers": 6,
+      "flagship": { "provider": "antigravity/gemini-4-neon",     "modeId": "full-access", "thinkingOptionId": "high" },
+      "judge":    { "provider": "antigravity/gemini-4-carbon",   "modeId": "full-access", "thinkingOptionId": "high" },
+      "crawler":  { "provider": "antigravity/gemini-4-hydrogen", "modeId": "full-access", "thinkingOptionId": "medium" }
+    },
+    "opencode": {
+      "max_workers": 4,
+      "flagship": { "provider": "opencode/openai/gpt-6-astra-fast", "modeId": "Hephaestus - Deep Agent", "thinkingOptionId": "medium", "promptPrefix": "ultrawork\n\n" },
+      "judge":    { "provider": "opencode/openai/gpt-6-astra-fast", "modeId": "Hephaestus - Deep Agent", "thinkingOptionId": "high",   "promptPrefix": "ultrawork\n\n" },
+      "crawler":  { "provider": "opencode/openai/gpt-6-luna-fast",  "modeId": "Atlas - Plan Executor",   "thinkingOptionId": "low" }
+    }
+  }
+}
