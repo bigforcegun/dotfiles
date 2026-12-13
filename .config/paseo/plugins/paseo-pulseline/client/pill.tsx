@@ -17,7 +17,8 @@ export { PULSE_INTERVAL_MS } from "./runtime";
 export type ContentTier = "full" | "blocks-only" | "fallback";
 
 const COMPOSER_LABEL_SLOT_WIDTH = 8;
-const POPOVER_CONTENT_WIDTH = 420 - 2 * 12 - 2 * 1;
+const POPOVER_PADDING = 12;
+const POPOVER_SURFACE_WIDTH = 420 - 2 * 1;
 
 
 type PulselineLabelProps = PluginButtonIconProps;
@@ -29,8 +30,9 @@ export interface PulselinePresentation extends PulselineRuntime {
 }
 
 const styles = StyleSheet.create({
-  // v0.14 host: max surface 420, plugin padding 12 per side, surface border 1 per side.
-  content: { width: POPOVER_CONTENT_WIDTH, minWidth: POPOVER_CONTENT_WIDTH, maxWidth: POPOVER_CONTENT_WIDTH, flexShrink: 0 },
+  // v0.20+ host gives a raw bounded canvas (max surface 420, border 1 per side, padding 0);
+  // plugin owns its 12px padding, keeping inner content width at 394px.
+  content: { width: POPOVER_SURFACE_WIDTH, minWidth: POPOVER_SURFACE_WIDTH, maxWidth: POPOVER_SURFACE_WIDTH, padding: POPOVER_PADDING, flexShrink: 0 },
   header: { fontWeight: "700" },
   icon: { alignItems: "center", justifyContent: "center" },
   dot: { borderRadius: 4, height: 8, width: 8 },
@@ -170,7 +172,7 @@ export function createPulselinePresentation(input: PulselineRuntimeInput): Pulse
     const snapshot = useSnapshot();
     const view = buildHistoryView(snapshot);
     return (
-      <View style={[styles.content, { gap: 4, paddingLeft: 0 }]}>
+      <View style={[styles.content, { gap: 4 }]}>
         <View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <ActivityMark size={16} colors={theme.colors} snapshot={snapshot} />

@@ -346,7 +346,7 @@ it("renders inline counters, shared header ring, whole-column hover, scrolling i
   expect(columns(tree).every(column => styleOf(column)["backgroundColor"] === undefined)).toBe(true);
   const blockHint = nodes(tree).find(node => node.props["accessibilityLabel"] === "Selected activity details")!;
   expect(styleOf(blockHint)).toMatchObject({ paddingLeft: 0, height: 32 });
-  expect(styleOf(tree)).toMatchObject({ paddingLeft: 0, gap: 4 });
+  expect(styleOf(tree)).toMatchObject({ padding: 12, gap: 4 });
   const beforeColumns = columns(tree).map(styleOf);
   (columns(tree)[0]!.props["onHoverIn"] as () => void)();
   tree = render();

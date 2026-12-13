@@ -195,11 +195,11 @@ repeated or missing cursors terminate with an incomplete-history note.
 
 Composer text is always exactly PULSE_LABEL_WIDTH characters: U+2800 blank
 braille pads the left of short/loading/idle labels. Popover root width, minWidth
-and maxWidth are 394px in every state, corresponding to a 420px host surface
-minus host plugin padding 12px per side and surface border 1px per side.
-Verified in pinned v0.14.0: plugins/popover.tsx, styles/theme.ts SPACING[3], and
-components/ui/menu/menu-overlay.tsx. The host still owns compact-sheet and
-screen-bound placement. The plugin does not inject parent styles.
+and maxWidth are 418px in every state with plugin-owned `padding: 12`, keeping
+inner content width at 394px inside a 420px host surface (surface border 1px per
+side; Paseo v0.20 switched `PluginPopoverSurface` to a raw bounded canvas with
+zero host padding). The host still owns compact-sheet and screen-bound placement.
+The plugin does not inject parent styles.
 
 Regression checks were first run against the previous implementation: seven
 store/runtime/controller cases and six real-renderer UI cases failed. They now

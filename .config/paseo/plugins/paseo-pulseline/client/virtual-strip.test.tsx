@@ -121,18 +121,21 @@ it("J: real popover root width is fixed across loading, idle, busy and counter h
   const presentation = createPulselinePresentation({ agent: { provider: "codex" }, label: "", schedule: () => () => {}, onSnapshot: () => {}, timeline: () => ({ subscribe: handler => { emit = handler; return Object.assign(() => {}, { ready: Promise.resolve() }); }, refetch: () => new Promise(done => { resolve = done; }) }) });
   const props: PluginButtonContentProps = { context: "agent", workspaceId: "w", agentId: "a", theme: { colors }, host: { id: "h", label: "h" }, layout: { compact: false, platform: "web" }, close: () => {} };
   await act(async () => { renderer = create(React.createElement(presentation.Content, props)); });
-  const width = () => {
+  const rootStyle = () => {
     const content = renderer!.root.findAllByType("View" as never)[0]!;
-    return Object.assign({}, ...content.props["style"])["width"];
+    return Object.assign({}, ...content.props["style"]);
   };
-  const fixed = width(); expect(fixed).toBe(394);
+  const width = () => rootStyle()["width"];
+  const fixed = width(); expect(fixed).toBe(418);
+  expect(rootStyle()["padding"]).toBe(12);
   await act(async () => { resolve({ epoch: "e", reset: false, gap: false, hasOlder: false, startCursor: null, entries: [], error: null }); });
   expect(width()).toBe(fixed);
   await act(async () => { emit({ agentId: "a", timestamp: new Date(1000).toISOString(), event: { type: "turn_started", provider: "codex", turnId: "t" } }); });
   expect(width()).toBe(fixed);
   await act(async () => { renderer!.root.findAllByType("Pressable" as never)[0]!.props["onHoverIn"](); });
   expect(width()).toBe(fixed);
-  expect(fixed + 2 * 12 + 2).toBe(420);
+  expect(fixed + 2).toBe(420);
+  expect(fixed - 2 * 12).toBe(394);
 });
 
 

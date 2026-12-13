@@ -23,7 +23,7 @@ function Panel({ theme, layout, params }: PluginAgentPanelProps) {
 function PillContent(props: PluginButtonContentProps) {
   if (props.context !== "agent") return null;
   return (
-    <View style={{ minWidth: 320, maxWidth: 560 }}>
+    <View style={{ flex: 1, minHeight: 0, minWidth: 320, maxWidth: 560 }}>
       <BgWorkList theme={props.theme} compact={props.layout.compact} agentId={props.agentId} showOrphans={false} />
     </View>
   );

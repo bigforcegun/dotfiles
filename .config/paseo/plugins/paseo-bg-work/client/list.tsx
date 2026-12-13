@@ -1,8 +1,9 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
+import { ScrollView } from "@getpaseo/plugin/client/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import { type BgAgent, type BgItem, FOREGROUND_STATUSES, snapshotRpc, stopRpc, tailRpc } from "../shared/contracts";
 
 export const SNAPSHOT_KEY = ["paseo-bg-work", "snapshot"] as const;
@@ -167,7 +168,7 @@ export function BgWorkList({
     : [];
   const foreground = mine !== undefined && !isBackground(mine);
   return (
-    <ScrollView contentContainerStyle={styles.root}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.root}>
       {error ? <Text style={styles.dangerText}>{error}</Text> : null}
       <Text style={styles.heading}>Background work{mine ? ` (${mine.items.length})` : ""}</Text>
       {foreground ? (

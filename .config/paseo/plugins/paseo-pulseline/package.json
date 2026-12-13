@@ -9,9 +9,9 @@
     "smoke": "vitest run client/contribution.smoke.test.ts --reporter=verbose"
   },
   "devDependencies": {
-    "@getpaseo/client": "0.14.0",
-    "@getpaseo/plugin": "0.14.0",
-    "@getpaseo/protocol": "0.14.0",
+    "@getpaseo/client": "0.20.3",
+    "@getpaseo/plugin": "0.20.3",
+    "@getpaseo/protocol": "0.20.3",
     "@types/node": "^24.13.4",
     "@types/react": "~19.2.0",
     "@types/react-test-renderer": "^19.1.0",
