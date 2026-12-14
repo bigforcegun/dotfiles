@@ -33,6 +33,24 @@ $HOME/.zsh_history.bak_*
 # Плагины zsh (antidote клонирует их в Caches) — без них шелл стартует с ошибками
 $HOME/Library/Caches/antidote*
 
+$HOME/go/pkg/mod
+$HOME/go/pkg/mod/*
+$HOME/Library/Caches/go-build
+$HOME/Library/Caches/go-build/*
+$HOME/.npm
+$HOME/.npm/*
+$HOME/Library/Caches/pip
+$HOME/Library/Caches/pip/*
+$HOME/.bun/install/cache
+$HOME/.bun/install/cache/*
+$HOME/Library/Logs/mole-weekly
+$HOME/Library/Logs/mole-weekly/*
+$HOME/.Trash
+$HOME/Library/pnpm/store
+$HOME/Library/pnpm/store/*
+$HOME/.cache/opencode
+$HOME/.cache/opencode/*
+
 ## --- Опционально: раскомментировать, чтобы защитить ----------------------
 ## Go (самое крупное: go-build ~16 ГБ, после чистки первая сборка медленная)
 # $HOME/Library/Caches/go-build/*
