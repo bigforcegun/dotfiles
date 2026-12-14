@@ -90,6 +90,10 @@ link ".config/kilo"
 link ".config/mole/whitelist"
 link ".config/mole/whitelist_optimize"
 link ".config/mole/purge_paths"
+link "Library/LaunchAgents/com.bigforcegun.mole-weekly.plist"
+# ежечасный Maid по ~/Downloads через Maid.app (FDA). Правила: .maid/rules.rb
+# Applet собирается ОДИН раз: .maid/build-applet.sh (пересборка сбрасывает FDA)
+link "Library/LaunchAgents/com.bigforcegun.maid.plist"
 
 ## Asimov (Time Machine exclusions)
 
