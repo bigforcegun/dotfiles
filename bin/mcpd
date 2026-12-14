@@ -6,7 +6,9 @@ MCPD_PLIST="${MCPD_PLIST:-$HOME/Library/LaunchAgents/com.bigforcegun.mcpproxy.pl
 MCPD_CONFIG="${MCPD_CONFIG:-$HOME/.mcpproxy/mcp_config.json}"
 MCPD_DATA_CONFIG="${MCPD_DATA_CONFIG:-$HOME/.mcpproxy-data/mcp_config.json}"
 MCPD_CACHE_INDEX="$HOME/.mcpproxy-data/index.bleve"
-MCPD_VERBS=(status start stop restart reload rm-cache logs health doctor profiles ps run help --help)
+MCPD_LOG_DIR="${MCPD_LOG_DIR:-$HOME/Library/Logs/mcpproxy}"
+MCPD_RUN_LOG_DIR="${MCPD_RUN_LOG_DIR:-/tmp/mcpd-run}"
+MCPD_VERBS=(status start stop restart reload rm-cache logs audit health doctor profiles ps run help --help)
 
 usage() {
   cat >&2 <<EOF
@@ -16,7 +18,8 @@ mcpd <verb> — manage mcpproxy daemon ($MCPD_LABEL)
   restart           kickstart -k
   reload            bootout + bootstrap, reload plist
   rm-cache          remove cache index
-  logs [-f|-n N]    tail out/err logs
+  logs [-f|-n N]    tail main.log and launchd stderr
+  audit [-n N]      follow audit.jsonl through jq
   health            mcpproxy status
   doctor            mcpproxy doctor
   profiles          profiles and servers from config
@@ -242,10 +245,13 @@ case "$verb" in
     ;;
   logs)
     if (($# > 0)); then
-      tail "$@" "/tmp/$MCPD_LABEL.out.log" "/tmp/$MCPD_LABEL.err.log"
+      tail "$@" "$MCPD_LOG_DIR/main.log" "/tmp/$MCPD_LABEL.err.log"
     else
-      tail -f "/tmp/$MCPD_LABEL.out.log" "/tmp/$MCPD_LABEL.err.log"
+      tail -F "$MCPD_LOG_DIR/main.log" "/tmp/$MCPD_LABEL.err.log"
     fi
+    ;;
+  audit)
+    tail -n "${2:-20}" -F "$MCPD_LOG_DIR/audit.jsonl" | jq -c .
     ;;
   health)
     mcpproxy status
@@ -264,7 +270,9 @@ case "$verb" in
     ps_mcpd
     ;;
   run)
-    exec mcpproxy serve --config "$MCPD_CONFIG" --data-dir "$HOME/.mcpproxy-data" --log-level debug
+    mkdir -p "$MCPD_RUN_LOG_DIR"
+    tail -n0 -F "$MCPD_RUN_LOG_DIR/main.log" &
+    exec mcpproxy serve --config "$MCPD_CONFIG" --data-dir "$HOME/.mcpproxy-data" --log-dir "$MCPD_RUN_LOG_DIR" --log-level debug
     ;;
   help|-h|--help)
     usage

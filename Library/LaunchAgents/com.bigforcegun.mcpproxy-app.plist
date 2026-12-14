@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+"http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.bigforcegun.mcpproxy-app</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/bigforcegun/Applications/mcpproxy.app/Contents/MacOS/MCPProxy</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>MCPPROXY_HOME</key>
+        <string>/Users/bigforcegun/.mcpproxy-data</string>
+        <key>MCPPROXY_TRAY_SKIP_CORE</key>
+        <string>1</string>
+        <key>MCPPROXY_DISABLE_AUTO_UPDATE</key>
+        <string>true</string>
+    </dict>
+    <key>LimitLoadToSessionType</key>
+    <string>Aqua</string>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <false/>
+    <key>StandardOutPath</key>
+    <string>/tmp/com.bigforcegun.mcpproxy-app.out.log</string>
+    <key>StandardErrorPath</key>
+    <string>/dev/null</string>
+</dict>
+</plist>
