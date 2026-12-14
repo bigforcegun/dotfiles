@@ -17,9 +17,7 @@ targets:
 opencodev1:
   license: MIT
 disable-model-invocation: true
-codexcli:
-  policy:
-    allow_implicit_invocation: false
+user-invocable: true
 ---
 # Ponytail
 

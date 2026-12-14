@@ -3,10 +3,11 @@ name: paseo-maintenance
 description: >-
   Maintenance runbook for Paseo Desktop in this dotfiles workspace: the app, its
   daemon and bundled CLI, installed and in-development plugins, vendored Paseo
-  skills and wf-* commands, and agent hook wiring. Use whenever the user wants
-  to assess, update, validate, or repair Paseo or anything built on it, even
-  without naming this skill. Do not use for operating agents or workspaces
-  (paseo skill) or product questions (paseo-help).
+  skills and paseo-wf-* workflow skills, and agent hook wiring. Use whenever the
+  user wants to assess, update, validate, or repair Paseo or anything built on
+  it, even without naming this skill. Do not use for operating agents or
+  workspaces (paseo skill) or product questions (paseo-help).
+disable-model-invocation: false
 ---
 # Paseo Maintenance
 
@@ -27,9 +28,9 @@ description: >-
 
 Каждая проверка проходит все три трека, и в ответе у каждого своя строка. Трек, который не проверен, называется непроверенным, а не пропускается.
 
-1. **Вендорные скилы** — `.rulesync-global/.rulesync/skills/<name>` для каждого скила из upstream `skills/`. Тело совпадает с upstream на теге демона, локальный только rulesync-frontmatter (`targets`). Хелпер: `vendor-skills`.
-2. **Вендорные workflow-команды** — `.rulesync-global/.rulesync/commands/paseo/wf-*.md`, адаптации разделов `public-docs/orchestration-workflows.md` под `$ARGUMENTS`, а не копии. Каждой команде нужен раздел на теге демона; изменённый или новый раздел upstream — повод перечитать команду и перенести смысл. Хелпер: `vendor-commands`.
-3. **Собственные скилы** — `paseo*`-скилы этого репо, которых нет в upstream (`paseo-move-chat`, сам `paseo-maintenance`, …). Работают поверх API Paseo и ломаются от новой версии молча. Хелпер: `own-skills` — список и их eval-точки.
+1. **Вендорные скилы** — `.rulesync-global/.rulesync/skills/<name>` для каждого скила из upstream `skills/`. Тело совпадает с upstream на теге демона, локальный только rulesync-frontmatter (`targets`, `user-invocable`, `disable-model-invocation`). Хелпер: `vendor-skills`.
+2. **Вендорные workflow-скилы** — `.rulesync-global/.rulesync/skills/paseo-wf-*/SKILL.md` (manual: `user-invocable: true`, `disable-model-invocation: true`), адаптации разделов `public-docs/orchestration-workflows.md` под `$ARGUMENTS`, а не копии. Каждому скилу нужен раздел на теге демона (`paseo-wf-<slug>` ↔ `wf-<slug>`); изменённый или новый раздел upstream — повод перечитать скил и перенести смысл. Хелпер: `vendor-commands`.
+3. **Собственные скилы** — `paseo*`-скилы этого репо, которых нет в upstream, кроме `paseo-wf-*` (`paseo-move-chat`, сам `paseo-maintenance`, …). Работают поверх API Paseo и ломаются от новой версии молча. Хелпер: `own-skills` — список и их eval-точки.
    - **Всегда спрашивай пользователя, запускать ли eval каждого собственного скила на текущей версии демона**, и называй команду. Без запуска трек в ответе — «не проверен на <версия>». Не запускай без согласия и не опускай вопрос, даже если остальное зелёное.
    - Стенд (`eval_run*`) гоняй по его собственному docstring; до и после сверяй идентичность боевого демона (`paseo daemon status --json`: `serverId`, `pid`, `startedAt`) — совпадение обязательно.
    - Agent-evals (`evals/evals.json`) прогоняются через skill-creator и стоят токенов — назови число кейсов.
@@ -98,7 +99,7 @@ description: >-
 4. Managed-плагины: `paseo plugin update --all --check`, затем `paseo plugin update <id>` по согласию; после — `paseo-maintenance plugins` и `logs`.
 5. Dev-плагины, затронутые изменениями SDK: в рабочей копии плагина поднять `@getpaseo/*` до версии демона, `npm install`, typecheck и тесты из его `package.json`, затем `paseo plugin reload <id>` и `paseo-maintenance logs`. Зелёный tsc без reload и логов — не доказательство.
 6. Вендорные скилы при `vendor-skills` ≠ in-sync: перенести тело из upstream-тега, сохранив локальный frontmatter.
-7. Workflow-команды с `WARN` от `vendor-commands`: перечитать раздел upstream и перенести изменившийся смысл в команду, сохранив `$ARGUMENTS` и frontmatter. Новый раздел — предложить новую команду.
+7. Workflow-скилы с `WARN` от `vendor-commands`: перечитать раздел upstream и перенести изменившийся смысл в скил, сохранив `$ARGUMENTS` и frontmatter. Новый раздел — предложить новый скил `paseo-wf-<slug>`.
 8. После 6–7 — `make install-agents-global-configs`.
 9. Собственные скилы — eval каждого по согласию (трек 3); упавший eval чинится в самом скиле до закрытия задачи.
 10. UI-изменения плагинов видит только пользователь: попроси подтвердить глазами, не закрывай задачу без этого.

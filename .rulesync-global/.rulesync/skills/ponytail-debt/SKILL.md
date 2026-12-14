@@ -9,9 +9,7 @@ description: >
 targets:
   - '*'
 disable-model-invocation: true
-codexcli:
-  policy:
-    allow_implicit_invocation: false
+user-invocable: true
 ---
 Every deliberate ponytail shortcut is marked with a `ponytail:` comment naming
 its ceiling and upgrade path. This collects them into one ledger so a deferral

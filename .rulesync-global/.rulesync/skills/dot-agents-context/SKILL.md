@@ -14,6 +14,7 @@ disable-model-invocation: false
 codexcli:
   policy:
     allow_implicit_invocation: true
+user-invocable: true
 ---
 
 # Agent contexts

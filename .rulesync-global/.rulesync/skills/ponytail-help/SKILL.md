@@ -7,9 +7,7 @@ description: >
 targets:
   - '*'
 disable-model-invocation: true
-codexcli:
-  policy:
-    allow_implicit_invocation: false
+user-invocable: true
 ---
 # Ponytail Help
 

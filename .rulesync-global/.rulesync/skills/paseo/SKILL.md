@@ -2,6 +2,8 @@
 name: paseo
 description: "Paseo reference for managing hosts, projects, workspaces, workspace scripts, agents, schedules, and heartbeats."
 targets: ["*"]
+user-invocable: true
+disable-model-invocation: false
 ---
 
 Paseo is a remote daemon that manages coding agents, terminals. Control it through MCP tools or the CLI.

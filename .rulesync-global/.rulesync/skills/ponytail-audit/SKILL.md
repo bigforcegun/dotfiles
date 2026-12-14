@@ -10,9 +10,7 @@ description: >
 targets:
   - '*'
 disable-model-invocation: true
-codexcli:
-  policy:
-    allow_implicit_invocation: false
+user-invocable: true
 ---
 ponytail-review, repo-wide. Scan the whole tree instead of a diff. Rank
 findings biggest cut first.

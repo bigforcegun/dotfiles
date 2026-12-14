@@ -21,9 +21,7 @@
     "."
   ],
   "delete": true,
-  // Keep skill dirs rulesync did not create (e.g. Claude's account-synced
-  // ~/.claude/skills/synced). Removing a source skill then needs a manual rm.
-  "preserveUnownedSkills": true,
+  "preserveUnownedSkills": false,
   "verbose": false,
   "silent": false,
   "global": true,

@@ -4,6 +4,8 @@ description: Create, test, evaluate, optimize, and package OpenCode skills with 
 # upstream: opencode-skill-creator@0.2.25 — pristine, do not fork here
 targets:
   - 'opencodev1'
+user-invocable: true
+disable-model-invocation: false
 ---
 
 # OpenCode Skill Creator

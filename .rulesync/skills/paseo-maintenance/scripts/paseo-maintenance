@@ -349,9 +349,10 @@ vendor_commands() {
     [[ -n "$before" ]] || warn "cannot read orchestration-workflows.md at $from; changes not compared"
   fi
   printf 'upstream_tag=%s\ncompared_with=%s\n' "$tag" "${from:-none}"
-  for file in "$global_dir"/commands/paseo/wf-*.md; do
+  for file in "$global_dir"/skills/paseo-wf-*/SKILL.md; do
     [[ -e "$file" ]] || continue
-    slug=$(basename "$file" .md)
+    slug=$(basename "$(dirname "$file")")
+    slug=${slug#paseo-}
     hash=$(awk -F'\t' -v s="$slug" '$1 == s { print $2 }' <<<"$now")
     if [[ -z "$hash" ]]; then
       problem "command $slug has no matching section in orchestration-workflows.md at $tag"
@@ -366,7 +367,7 @@ vendor_commands() {
     fi
   done
   for slug in $(cut -f1 <<<"$now"); do
-    [[ -e "$global_dir/commands/paseo/$slug.md" ]] || warn "upstream section $slug has no command in ${global_dir#"$repo_root"/}/commands/paseo"
+    [[ -e "$global_dir/skills/paseo-$slug/SKILL.md" ]] || warn "upstream section $slug has no skill ${global_dir#"$repo_root"/}/skills/paseo-$slug"
   done
 }
 
@@ -379,6 +380,7 @@ own_skills() {
   for dir in "$global_dir"/skills/paseo* "$repo_root"/.rulesync/skills/paseo*; do
     [[ -f "$dir/SKILL.md" ]] || continue
     name=$(basename "$dir")
+    [[ "$name" == paseo-wf-* ]] && continue
     command grep -qxF "$name" <<<"$vendored" && continue
     evals=$(cd "$dir" && command find . -type f \( -name 'eval_run*' -o -path './evals/evals.json' \) | sed 's|^\./||' | sort)
     printf 'own-skill=%s path=%s\n' "$name" "${dir#"$repo_root"/}"

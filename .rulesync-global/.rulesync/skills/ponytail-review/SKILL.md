@@ -11,9 +11,7 @@ description: >
 targets:
   - '*'
 disable-model-invocation: true
-codexcli:
-  policy:
-    allow_implicit_invocation: false
+user-invocable: true
 ---
 Review diffs for unnecessary complexity. One line per finding: location, what
 to cut, what replaces it. The diff's best outcome is getting shorter.

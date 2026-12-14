@@ -4,6 +4,7 @@ description: >-
   Maintain and troubleshoot OpenCode configuration, skills, plugins, MCP
   servers, and related dotfiles. Use when maintaining or diagnosing OpenCode
   itself.
+disable-model-invocation: false
 ---
 # OpenCode Maintenance
 

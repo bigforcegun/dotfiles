@@ -8,6 +8,8 @@ description: >-
   questions, standalone MCP work, or unrelated dotfiles edits.
 targets:
   - '*'
+user-invocable: true
+disable-model-invocation: false
 ---
 # OMO Maintenance
 

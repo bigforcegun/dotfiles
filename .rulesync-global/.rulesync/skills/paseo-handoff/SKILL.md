@@ -4,9 +4,6 @@ description: "Hand off the current task to another agent with full context. Use 
 targets: ["*"]
 user-invocable: true
 disable-model-invocation: true
-codexcli:
-  policy:
-    allow_implicit_invocation: false
 ---
 
 # Handoff Skill

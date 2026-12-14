@@ -4,9 +4,6 @@ description: "Form a committee of two high-reasoning agents to step back, do roo
 targets: ["*"]
 user-invocable: true
 disable-model-invocation: true
-codexcli:
-  policy:
-    allow_implicit_invocation: false
 ---
 
 # Committee Skill

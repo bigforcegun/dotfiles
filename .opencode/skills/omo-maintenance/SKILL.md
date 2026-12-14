@@ -6,6 +6,7 @@ description: >-
   its OpenCode integration, its configured MCP surface, or its configuration
   links, even without naming this skill. Do not use for generic OpenCode usage
   questions, standalone MCP work, or unrelated dotfiles edits.
+disable-model-invocation: false
 ---
 # OMO Maintenance
 

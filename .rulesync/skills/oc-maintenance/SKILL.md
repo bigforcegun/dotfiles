@@ -6,6 +6,8 @@ description: >-
   itself.
 targets:
   - '*'
+user-invocable: true
+disable-model-invocation: false
 ---
 # OpenCode Maintenance
 

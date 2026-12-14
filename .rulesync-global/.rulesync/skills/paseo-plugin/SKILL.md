@@ -5,9 +5,7 @@ description: "Build and manage trusted Paseo plugins. Use when the user asks to 
 targets:
   - '*'
 disable-model-invocation: true
-codexcli:
-  policy:
-    allow_implicit_invocation: false
+user-invocable: true
 ---
 
 # Paseo plugins
