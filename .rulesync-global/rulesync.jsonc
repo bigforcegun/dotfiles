@@ -37,17 +37,13 @@
       "source": "https://github.com/nicobailon/visual-explainer",
       "transport": "git",
       "path": "plugins",
-      "skills": ["visual-explainer"]
+      "skills": [
+        "visual-explainer"
+      ]
     },
     {
       "source": "https://github.com/yoshiko-pg/difit",
       "transport": "git"
-    },
-    {
-      "source": "https://github.com/DheerG/context-doctor",
-      "transport": "git",
-      "path": "plugins/context-doctor/skills",
-      "skills": ["diagnose-agent-context"]
     }
   ]
 }

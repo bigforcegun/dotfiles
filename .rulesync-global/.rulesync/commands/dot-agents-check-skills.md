@@ -1,7 +1,7 @@
 ---
 targets:
   - '*'
-description: .agents - check prompts
+description: .agents - check skills
 ---
 
 выведи каскадно дерево твоих скилов, и с какого файла они подключены если это локальные скилы

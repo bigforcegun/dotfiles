@@ -176,6 +176,8 @@
       "anthropic-skills:computer-use": "off",
       "anthropic-skills:morning": "off",
       "anthropic-skills:import-memory": "off",
+      "anthropic-skills:android-widget-builder": "off",
+      "anthropic-skills:iphone-widget-builder": "off",
       "anthropic-skills:deep-research": "user-invocable-only",
       "anthropic-skills:skill-creator": "user-invocable-only",
       "anthropic-skills:docx": "user-invocable-only",

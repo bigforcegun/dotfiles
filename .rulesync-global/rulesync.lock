@@ -31,20 +31,6 @@
         "*"
       ],
       "skillsPath": "skills"
-    },
-    "dheerg/context-doctor": {
-      "requestedRef": "main",
-      "resolvedRef": "d2267b4120f6f9be053763d08bbcb29449bb0bba",
-      "resolvedAt": "2026-12-08T13:24:39.148Z",
-      "skills": {
-        "diagnose-agent-context": {
-          "integrity": "sha256-cf0e7bf5720b2cda9a6e46ccedbab5fe376f9398dfb37752beef58e5834dc283"
-        }
-      },
-      "skillSelection": [
-        "diagnose-agent-context"
-      ],
-      "skillsPath": "plugins/context-doctor/skills"
     }
   }
 }
