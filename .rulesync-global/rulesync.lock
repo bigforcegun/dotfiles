@@ -3,11 +3,11 @@
   "sources": {
     "nicobailon/visual-explainer": {
       "requestedRef": "main",
-      "resolvedRef": "bde0b2cc6c08e55400334471ba92c547d1f90297",
-      "resolvedAt": "2026-12-07T09:51:54.930Z",
+      "resolvedRef": "916b21212eac7ed002d00ef5dd12695099775521",
+      "resolvedAt": "2026-12-14T19:41:01.188Z",
       "skills": {
         "visual-explainer": {
-          "integrity": "sha256-a30ea65090280779e9f064f3ea0318f5a8f9cbb2e87607f6a4e9da440fc00e8a"
+          "integrity": "sha256-41821faf83d5ed258ad7ebf5c0a195d0efe4dab6ebba0abfd8b63f8d8c3cc01b"
         }
       },
       "skillSelection": [
@@ -18,7 +18,7 @@
     "yoshiko-pg/difit": {
       "requestedRef": "main",
       "resolvedRef": "82a765c037ec28fe7fe90ab2f1e4b5748032b4fa",
-      "resolvedAt": "2026-12-07T09:51:59.731Z",
+      "resolvedAt": "2026-12-14T19:41:04.804Z",
       "skills": {
         "difit": {
           "integrity": "sha256-b8e246b12004896391807ab0cfbc659c38e80409b4560f493c7777c0b12ba98d"
