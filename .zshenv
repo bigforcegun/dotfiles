@@ -92,7 +92,7 @@ if [[ $HOST_OS == 'linux' ]]; then
 fi
 
 if [[ $HOST_OS == 'mac' ]]; then
-    export PATH="/opt/homebrew/opt/go@1.24/bin:$PATH"
+    export PATH="/opt/homebrew/opt/go/bin:$PATH"
     export GOPATH="$HOME/go"
     export PATH="$GOPATH/bin:$PATH"
     export PATH="$HOME/.local/bin:$PATH"
@@ -101,7 +101,7 @@ if [[ $HOST_OS == 'mac' ]]; then
     export UV_PYTHON=3.13
 fi
 
-export GOPROXY=direct
+export GOPROXY=https://proxy.golang.org,direct
 export GOPRIVATE=github.com/KosyanMedia
 
 export PATH="$PATH:$HOME/.rvm/bin"

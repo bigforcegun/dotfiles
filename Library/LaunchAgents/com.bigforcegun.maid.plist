@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+"http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Ежечасный Maid по ~/Downloads через Maid.app (FDA). Логика: .maid/maid-run.sh, правила: .maid/rules.rb -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.bigforcegun.maid</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/open</string>
+        <string>-g</string>
+        <string>-j</string>
+        <string>-a</string>
+        <string>/Users/bigforcegun/Applications/Maid.app</string>
+    </array>
+    <!-- раз в час; пропуски во сне launchd догоняет одним запуском при пробуждении -->
+    <key>StartInterval</key>
+    <integer>3600</integer>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/tmp/com.bigforcegun.maid.out.log</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/com.bigforcegun.maid.err.log</string>
+</dict>
+</plist>
