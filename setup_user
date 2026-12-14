@@ -83,7 +83,6 @@ link ".config/opencode/rules"
 link ".config/opencode/tools"
 link ".config/opencode/plugins"
 link ".config/opencode/opencode-quota"
-link ".agentcairn/config.toml"
 
 ## rulesync
 

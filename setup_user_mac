@@ -79,7 +79,6 @@ link ".config/opencode/rules"
 link ".config/opencode/tools"
 link ".config/opencode/plugins"
 link ".config/opencode/opencode-quota"
-link ".agentcairn/config.toml"
 
 ## Kilo Section
 
@@ -105,8 +104,6 @@ link ".mcpproxy"
 link "Library/LaunchAgents/com.bigforcegun.mcpproxy.plist"
 
 #link "Library/LaunchAgents/com.bigforcegun.endless-library-watch.plist"
-#link "Library/LaunchAgents/dev.agentcairn.opencode-user.plist"
-#link "Library/LaunchAgents/dev.agentcairn.opencode-research.plist"
 
 ## rulesync
 
@@ -114,10 +111,6 @@ link ".config/rulesync/contexts"
 # `rulesync import -g` всегда пишет в ~/.rulesync, cwd игнорирует,
 # поэтому глобальный источник живёт в репо и линкуется под другим именем
 link_as ".rulesync-global/.rulesync" ".rulesync"
-
-# TBXark mcp-proxy
-link ".config/mcp-proxy/config.json"
-link "Library/LaunchAgents/com.bigforcegun.mcp-proxy.plist"
 
 # codex-oauth-proxy (dvcrn) — OpenAI-compatible API over ChatGPT Codex OAuth quota
 link "Library/LaunchAgents/com.bigforcegun.codex-oauth-proxy.plist"
@@ -197,8 +190,6 @@ if [[ -d "$ELD_ROOT" ]]; then
 else
     echo "Skipping endless-library LaunchAgent; missing repo $ELD_ROOT"
 fi
-# TBXark
-# launchctl load -w ~/Library/LaunchAgents/com.bigforcegun.mcp-proxy.plist
 # codex-oauth-proxy
 # launchctl load -w ~/Library/LaunchAgents/com.bigforcegun.codex-oauth-proxy.plist
 
