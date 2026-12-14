@@ -163,6 +163,23 @@
     },
     "env": {
       "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
+    },
+    "disableClaudeAiConnectors": true,
+    "enabledPlugins": {
+      "cowork-plugin-management@synced": false
+    },
+    "skillOverrides": {
+      "anthropic-skills:docs": "off",
+      "anthropic-skills:google-workspace": "off",
+      "anthropic-skills:built-in-browser": "off",
+      "anthropic-skills:chrome-browser": "off",
+      "anthropic-skills:computer-use": "off",
+      "anthropic-skills:morning": "off",
+      "anthropic-skills:import-memory": "off",
+      "anthropic-skills:deep-research": "user-invocable-only",
+      "anthropic-skills:skill-creator": "user-invocable-only",
+      "anthropic-skills:docx": "user-invocable-only",
+      "anthropic-skills:pptx": "user-invocable-only"
     }
   }
 }
