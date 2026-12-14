@@ -1,0 +1,255 @@
+#!/usr/bin/env -S python3 -I
+import argparse
+import glob
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import time
+
+os.environ["PATH"] = "/opt/homebrew/bin:/opt/homebrew/sbin:" + os.environ.get("PATH", "/usr/bin:/bin:/usr/sbin:/sbin")
+HOME = os.path.expanduser("~")
+STATE = os.path.join(HOME, ".local/state/ductl")
+LOCAL_RULES = os.path.join(HOME, ".config/ductl/rules.json")
+TCC_DB = os.path.join(HOME, "Library/Application Support/com.apple.TCC/TCC.db")
+KEEP = 3
+G = 2**30
+U, D, C, S, X = "Юзер", "Разработка", "Кэши разработки", "Система/приложения", "?"
+CATS = [U, D, C, S, X]
+CODES = {"U": U, "D": D, "C": C, "S": S}
+OUTSIDE = ["/Applications", "/Library", "/opt", "/private", "/usr/local"]
+
+
+def load_rules():
+    if not os.path.exists(LOCAL_RULES):
+        return None, []
+    cfg = json.load(open(LOCAL_RULES))
+    rules = {p: CODES[c] for p, c in cfg.get("categories", {}).items()}
+    return rules, [os.path.expanduser(p) for p in cfg.get("clone_roots", [])]
+
+
+def sh(cmd, out=None):
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if out:
+        with open(out, "w") as f:
+            f.write(r.stdout + r.stderr)
+    return r.stdout
+
+
+def has_fda():
+    try:
+        with open(TCC_DB, "rb") as f:
+            f.read(1)
+        return True
+    except OSError:
+        return False
+
+
+def gb(b):
+    return f"{b / G:.1f}"
+
+
+def node_name(n):
+    return n[0]["name"] if isinstance(n, list) else n["name"]
+
+
+def size(n, key="dsize"):
+    return n.get(key, 0) if not isinstance(n, list) else sum(size(c, key) for c in n[1:])
+
+
+def broken(n):
+    return isinstance(n, list) and (n[0].get("err") or n[0].get("read_error"))
+
+
+def rule(rel, rules):
+    best = None
+    for p, c in rules.items():
+        if (rel == p or rel.startswith(p + "/")) and (best is None or len(p) > len(best[0])):
+            best = (p, c)
+    return best
+
+
+def dua(paths, dedup):
+    cmd = ["dua", "aggregate", "--format", "bytes"] + (["--deduplicate-apfs-clones"] if dedup else []) + paths
+    res = {}
+    for line in sh(cmd).splitlines():
+        m = re.match(r"\s*(\d+) b (.*)", line)
+        if m and m.group(2) != "total":
+            res[m.group(2)] = int(m.group(1))
+    return res
+
+
+def collect(out):
+    rules, clone_roots = load_rules()
+    no_rules = rules is None
+    rules = rules or {}
+
+    fda = has_fda()
+    df = sh(["df", "-k", "/System/Volumes/Data"]).splitlines()
+    used = int(df[1].split()[2]) * 1024 if len(df) > 1 else 0
+    m = re.search(r"Capacity Not Allocated:\s+(\d+) B", sh(["diskutil", "apfs", "list"]))
+    free = int(m.group(1)) if m else 0
+    snaps = [l for l in sh(["tmutil", "listlocalsnapshots", "/"]).splitlines() if l.startswith("com.apple")]
+
+    snap = os.path.join(out, "gdu.json")
+    subprocess.run(["gdu-go", "-x", "-n", "-p", "-o", snap, HOME], capture_output=True)
+    root = json.load(open(snap))[3]
+
+    tot = dict.fromkeys(CATS, 0)
+    groups, unreadable, sparse = {}, [], []
+
+    def walk(n, rel):
+        for c in n[1:]:
+            r = f"{rel}/{node_name(c)}" if rel else node_name(c)
+            if isinstance(c, list) and any(p.startswith(r + "/") for p in rules):
+                walk(c, r)
+                continue
+            if broken(c):
+                unreadable.append(r)
+            b = rule(r, rules)
+            cat = b[1] if b else X
+            g = r if b is None else "/".join(r.split("/")[: b[0].count("/") + 2])
+            s = size(c)
+            tot[cat] += s
+            groups.setdefault(g, [cat, 0])[1] += s
+
+    def find_sparse(n, path):
+        for c in n[1:]:
+            p = f"{path}/{node_name(c)}"
+            if isinstance(c, list):
+                find_sparse(c, p)
+            elif c.get("asize", 0) - c.get("dsize", 0) > G:
+                sparse.append((c["asize"], c["dsize"], p))
+
+    walk(root, "")
+    find_sparse(root, "~")
+
+    outside = []
+    for p in OUTSIDE:
+        if os.path.exists(p):
+            line = sh(["/usr/bin/du", "-sk", p]).split()
+            if line:
+                outside.append((int(line[0]) * 1024, p))
+
+    roots = [p for p in clone_roots if os.path.exists(p)]
+    raw, ded = (dua(roots, False), dua(roots, True)) if roots else ({}, {})
+    docker = sh(["docker", "system", "df"]).splitlines()
+    brew = (sh(["brew", "cleanup", "-n"]).strip().splitlines() or [""])[-1]
+
+    summary = {"ts": os.path.basename(out), "fda": fda, "tot": tot,
+               "groups": {k: v for k, v in groups.items() if v[1] >= 50 * 2**20}}
+    json.dump(summary, open(os.path.join(out, "summary.json"), "w"), ensure_ascii=False)
+    prev = None
+    for f in sorted(glob.glob(f"{STATE}/*/summary.json"), reverse=True):
+        if os.path.dirname(f) != out:
+            prev = json.load(open(f))
+            break
+
+    home = sum(tot.values())
+    out_sum = sum(s for s, _ in outside)
+    L = [f"# ductl — {summary['ts']}", ""]
+    if not fda:
+        L += ["> ⚠️ **Без Full Disk Access** — TCC прячет часть ~, цифры занижены.", ""]
+    if no_rules:
+        L += [f"> Нет `{LOCAL_RULES.replace(HOME, '~')}` — категорий нет, только топ каталогов.", ""]
+    L += [f"Том Data: занято **{gb(used)} GiB**, свободно в контейнере **{free / 1e9:.1f} GB**, "
+          f"локальных снапшотов: {len(snaps)} (размер сканерам не виден).", "",
+          "## Категории (GiB, размер на диске)", "",
+          f"| Категория | GiB | Δ к {prev['ts'] if prev else '—'} |", "|---|---|---|"]
+    for c in CATS:
+        if tot[c] or (prev and prev["tot"].get(c)):
+            delta = f"{(tot[c] - prev['tot'].get(c, 0)) / G:+.1f}" if prev else "—"
+            L.append(f"| {c} | {gb(tot[c])} | {delta} |")
+    delta = f"**{(home - sum(prev['tot'].values())) / G:+.1f}**" if prev else "—"
+    L += [f"| **~ итого** | **{gb(home)}** | {delta} |", "",
+          "Вне ~ (без sudo, частично): " + ", ".join(f"{p} {gb(s)}" for s, p in sorted(outside, reverse=True)),
+          f"Сверка: ~ + вне ~ = {gb(home + out_sum)} GiB против df {gb(used)} → не видно сканерам ≈ "
+          f"**{gb(max(used - home - out_sum, 0))} GiB** (root-зоны, снапшоты; клоны завышают ~).", "",
+          "## Топ по категориям", ""]
+    for c in CATS:
+        top = sorted(((v[1], k) for k, v in groups.items() if v[0] == c), reverse=True)[:8]
+        top = [(s, k) for s, k in top if s >= G / 2]
+        if top:
+            L.append(f"**{c}:** " + " · ".join(f"`~/{k}` {gb(s)}" for s, k in top))
+    if raw:
+        L += ["", "## APFS-клоны (номинал → реально)", ""]
+        L += [f"- `{k.replace(HOME, '~')}`: {v / 1e9:.1f} → **{ded.get(k, 0) / 1e9:.1f} GB**" for k, v in raw.items()]
+    if sparse:
+        L += ["", "## Фантомы (sparse: apparent ≫ disk)", ""]
+        L += [f"- `{p}`: apparent {gb(a)} / на диске **{gb(d)}** GiB" for a, d, p in sorted(sparse, reverse=True)[:6]]
+    if unreadable:
+        L += ["", "## Не прочитано — размер неизвестен", "", "- " + ", ".join(f"`~/{u}`" for u in unreadable[:15])]
+    L += ["", "## Факты инструментов", ""]
+    L += ["```", *docker[:6], "```"] if docker and docker[0].startswith("TYPE") else ["- docker: движок не отвечает"]
+    L.append(f"- brew cleanup -n: {brew or 'нечего чистить'}")
+    if prev:
+        pg, cg = prev["groups"], summary["groups"]
+        ch = sorted(((cg.get(k, [0, 0])[1] - pg.get(k, [0, 0])[1], k) for k in set(pg) | set(cg)),
+                    key=lambda x: -abs(x[0]))
+        ch = [f"- {d / G:+.2f} GiB `~/{k}`" for d, k in ch[:12] if abs(d) >= G / 5]
+        if ch:
+            L += ["", f"## Крупнейшие изменения к {prev['ts']}", "", *ch]
+    with open(os.path.join(out, "report.md"), "w") as f:
+        f.write("\n".join(L) + "\n")
+
+
+def run_dirs():
+    return sorted((d for d in glob.glob(f"{STATE}/*") if os.path.isdir(d)), reverse=True)
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="ductl", description="Отчёт о месте на диске macOS (только чтение).")
+    ap.add_argument("--last", action="store_true", help="показать последний отчёт без сканирования")
+    ap.add_argument("--inner", metavar="DIR", help=argparse.SUPPRESS)
+    a = ap.parse_args()
+
+    if a.inner:
+        try:
+            collect(a.inner)
+        finally:
+            open(os.path.join(a.inner, "DONE"), "w").close()
+        return 0
+    if a.last:
+        dirs = run_dirs()
+        if not dirs:
+            print("ductl: прогонов ещё нет", file=sys.stderr)
+            return 1
+        print(open(os.path.join(dirs[0], "report.md")).read(), end="")
+        return 0
+
+    for t in ("gdu-go", "dua"):
+        if not shutil.which(t):
+            print(f"ductl: нужен {t} (brew install gdu dua-cli)", file=sys.stderr)
+            return 1
+    out = os.path.join(STATE, time.strftime("%Y%m%d-%H%M%S"))
+    os.makedirs(out)
+    me = os.path.abspath(__file__)
+    if has_fda():
+        collect(out)
+    elif shutil.which("tmux") and subprocess.run(["tmux", "info"], capture_output=True).returncode == 0:
+        sess = f"ductl-{os.getpid()}"
+        print(f"ductl: нет Full Disk Access → скан в tmux-сессии {sess}…", file=sys.stderr)
+        subprocess.run(["tmux", "new-session", "-d", "-s", sess,
+                        f"{shlex.quote(sys.executable)} -I {shlex.quote(me)} --inner {shlex.quote(out)}"])
+        while not os.path.exists(os.path.join(out, "DONE")):
+            time.sleep(2)
+    else:
+        print("ductl: нет Full Disk Access и tmux — отчёт будет с недосчётом", file=sys.stderr)
+        collect(out)
+
+    report = os.path.join(out, "report.md")
+    if not os.path.exists(report):
+        print(f"ductl: отчёт не собран, см. {out}", file=sys.stderr)
+        return 1
+    print(open(report).read(), end="")
+    print(f"\n_артефакты: {out.replace(HOME, '~')}_")
+    for d in run_dirs()[KEEP:]:
+        shutil.rmtree(d)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
