@@ -264,7 +264,7 @@ case "$verb" in
     ps_mcpd
     ;;
   run)
-    exec mcpproxy serve --log-level debug
+    exec mcpproxy serve --config "$MCPD_CONFIG" --data-dir "$HOME/.mcpproxy-data" --log-level debug
     ;;
   help|-h|--help)
     usage

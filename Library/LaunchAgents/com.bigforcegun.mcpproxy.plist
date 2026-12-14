@@ -22,7 +22,7 @@
     <array>
        <string>/bin/zsh</string>
        <string>-lc</string>
-       <string>set -a; [ -f ~/.mcpproxy/env ] &amp;&amp; . ~/.mcpproxy/env; set +a; exec mcpproxy serve</string>
+       <string>set -a; [ -f ~/.mcpproxy/env ] &amp;&amp; . ~/.mcpproxy/env; set +a; exec mcpproxy serve --config ~/.mcpproxy/mcp_config.json --data-dir ~/.mcpproxy-data</string>
     </array>
 </dict>
 </plist>

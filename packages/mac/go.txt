@@ -1,2 +1,2 @@
-github.com/smart-mcp-proxy/mcpproxy-go/cmd/mcpproxy@v0.39.0-rc.9
+github.com/smart-mcp-proxy/mcpproxy-go/cmd/mcpproxy@v0.77.0
 github.com/dvcrn/codex-oauth-proxy/cmd/codex-oauth-proxy@latest
