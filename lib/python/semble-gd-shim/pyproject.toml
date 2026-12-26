@@ -1,0 +1,12 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "semble-gd-shim"
+version = "0.1.0"
+description = "Runtime Tree-sitter fallback shim restoring GDScript/Godot AST grammars in Semble"
+requires-python = ">=3.10"
+
+[tool.hatch.build.targets.wheel]
+only-include = ["semble_gd_shim.py", "semble_gd_shim.pth"]
