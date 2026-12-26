@@ -1,0 +1,1 @@
+--python 3.13 --with tree-sitter-language-pack --with ./lib/python/semble-gd-shim semble[mcp]

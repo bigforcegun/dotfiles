@@ -30,7 +30,6 @@ link ".tmux.conf"
 link ".tmux.conf.local"
 
 link ".zprofile"
-link ".zlogin"
 link ".zshenv"
 link ".zshrc"
 link ".zsh"

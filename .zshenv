@@ -1,45 +1,164 @@
-#!/bin/sh
+# ==== SESSION: кто запустил шелл: human / agent / program ====
 
-# keep PATH entries unique (nested shells re-prepend below, this dedups)
-typeset -U path PATH
+session_detect() {
+    typeset -g SESSION_MODE=human SESSION_AGENT= SESSION_PROGRAM= SESSION_LAUNCHER=standalone
 
-# unset TERM_SESSION_ID
-if [[ -z ${TERM_SESSION_ID+x} ]]; then
-    TERM_SESSION_ID="$(uuidgen)"
-fi
-# echo "I am env"
+    if [[ -n $TMUX && -o interactive && -t 0 ]]; then
+        return
+    fi
 
-export EDITOR='nvim'
-export VISUAL='nvim'
-export DIFFPROG='nvim -d'
-export TERMINAL='alacritty'
-export RIPGREP_CONFIG_PATH="$HOME/.config/ripgrep/config"
+    if [[ -n $CLAUDECODE ]]; then
+        SESSION_AGENT=claude
+    elif [[ -n $CODEX_THREAD_ID || -n $CODEX_CI ]]; then
+        SESSION_AGENT=codex
+    elif [[ -n $OPENCODE ]]; then
+        SESSION_AGENT=opencode
+    elif [[ -n $ANTIGRAVITY_AGENT ]]; then
+        SESSION_AGENT=antigravity
+    elif [[ -n $AI_AGENT || -n $PASEO_AGENT_ID ]]; then
+        SESSION_AGENT=other
+    elif [[ -n $VSCODE_RESOLVING_ENVIRONMENT ]]; then
+        SESSION_PROGRAM=vscode
+    elif [[ -n $MCPPROXY_DAEMON ]]; then
+        SESSION_PROGRAM=mcpproxy
+    fi
 
-# export MANPAGER='kak-man-pager'
-export WORDCHARS='*?_.[]~&!#$%^(){}<>'
-export WINIT_HIDPI_FACTOR=1
+    if [[ -n $SESSION_AGENT ]]; then
+        SESSION_MODE=agent
+    elif [[ -n $SESSION_PROGRAM ]]; then
+        SESSION_MODE=program
+    fi
 
-## set host type for future logic in case of separate home and work machines
+    if [[ -n $PASEO_AGENT_ID ]]; then
+        SESSION_LAUNCHER=paseo
+    fi
+}
+
+session_is_human() { [[ $SESSION_MODE == human ]] }
+session_is_agent() { [[ $SESSION_MODE == agent && ( -z $1 || $SESSION_AGENT == "$1" ) ]] }
+session_is_program() { [[ $SESSION_MODE == program && ( -z $1 || $SESSION_PROGRAM == "$1" ) ]] }
+session_is_paseo() { [[ $SESSION_LAUNCHER == paseo ]] }
+
+session_describe() {
+    print -r -- "mode=$SESSION_MODE agent=${SESSION_AGENT:--} program=${SESSION_PROGRAM:--} launcher=$SESSION_LAUNCHER login=$options[login] interactive=$options[interactive]"
+}
+
+session_detect
+
+
+# ==== HOST: где запустили: mac / linux ====
 
 if [[ -z ${HOST_TYPE+x} ]]; then
-    if [[ -f ~/.hosttype ]]; then
-        HOST_TYPE=$(cat $HOME/.hosttype)
-    else
-        HOST_TYPE="unknown"
-    fi
+    HOST_TYPE=unknown
+    [[ -f ~/.hosttype ]] && HOST_TYPE=$(<~/.hosttype)
 fi
 
-## set host os
-
 if [[ -z ${HOST_OS+x} ]]; then
-    case "$(uname -s)" in
-    Linux*) HOST_OS=linux ;;
-    Darwin*) HOST_OS=mac ;;
-    *) HOST_OS="UNKNOWN" ;;
+    case $OSTYPE in
+    darwin*) HOST_OS=mac ;;
+    linux*) HOST_OS=linux ;;
+    *) HOST_OS=UNKNOWN ;;
     esac
 fi
 
 export HOST_OS HOST_TYPE
+
+
+# ==== VARS: переменные по темам ====
+
+# terminal
+export TERMINAL=alacritty
+export WINIT_HIDPI_FACTOR=1
+export WORDCHARS='*?_.[]~&!#$%^(){}<>'
+
+# tools
+export DIFFPROG='nvim -d'
+export RIPGREP_CONFIG_PATH="$HOME/.config/ripgrep/config"
+export PASSWORD_STORE_CHARACTER_SET='a-zA-Z0-9~!@#$%^&*()-_=+[]{};:,.<>?'
+export PASSWORD_STORE_GENERATED_LENGTH=40
+
+# go
+export GOPROXY=https://proxy.golang.org,direct
+export GOPRIVATE=github.com/KosyanMedia
+case $HOST_OS in
+mac) export GOPATH="$HOME/go" ;;
+linux) export GOPATH="$HOME/.go" ;;
+esac
+
+# python
+if [[ $HOST_OS == mac ]]; then
+    export UV_PYTHON=3.13
+fi
+
+# node
+export NVM_DIR="$HOME/.nvm"
+
+# ruby
+export rvm_silence_path_mismatch_check_flag=1
+source ~/.rvm/environments/default 2>/dev/null
+
+# android
+export ANDROID_SDK_ROOT="$HOME/.android/sdk"
+
+# opencode
+export OPENCODE_DISABLE_EXTERNAL_SKILLS=1
+export OPENCODE_DISABLE_CLAUDE_CODE=1
+
+# ssh-agent
+if [[ $HOST_OS == linux && -z $SSH_AUTH_SOCK ]]; then
+    export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
+fi
+
+# backups
+if [[ $HOST_OS == linux ]]; then
+    export BUP_DIR="$HOME/encfs/private/backups/bup/"
+fi
+
+
+# ==== PATH: общий список, потом хост поверх ====
+
+# keep PATH entries unique (nested shells re-prepend below, this dedups)
+typeset -U path PATH
+
+# common
+path=(
+    $HOME/.local/bin
+    $GOPATH/bin
+    ${KREW_ROOT:-$HOME/.krew}/bin
+    $HOME/.cargo/bin
+    $HOME/.node_modules/bin
+    $HOME/bin
+    $path
+    $HOME/.rvm/bin
+    $HOME/Opt/ring/bin
+)
+
+# host
+case $HOST_OS in
+mac)
+    path=(
+        # brew rustup is keg-only: cargo/rustc proxies live here, not in ~/.cargo/bin
+        /opt/homebrew/opt/rustup/bin
+        /opt/homebrew/opt/go/bin
+        /opt/homebrew/bin
+        /opt/homebrew/sbin
+        $path
+        /usr/local/bin
+        /Applications/Obsidian.app/Contents/MacOS
+    )
+    ;;
+linux)
+    path=(
+        $path
+        /usr/local/go/bin
+    )
+    ;;
+esac
+
+export PATH
+
+
+# ==== HISTORY: где живёт история ====
 
 export SHELL_SESSIONS_DISABLE=1
 export SHELL_SESSION_HISTORY=0
@@ -51,67 +170,20 @@ typeset +x HISTFILE
 HISTSIZE=1000000000
 SAVEHIST=1000000000
 
-# My own binaries
-export PATH="$HOME/bin:$PATH"
 
-export PASSWORD_STORE_CHARACTER_SET='a-zA-Z0-9~!@#$%^&*()-_=+[]{};:,.<>?'
-export PASSWORD_STORE_GENERATED_LENGTH=40
+# ==== MODE: что разное у human / agent / program ====
 
-# export JAVA_HOME="/usr/lib/jvm/java-8-jdk"
-# export PATH="$JAVA_HOME/bin:$PATH"
-
-export ANDROID_SDK_ROOT="$HOME/.android/sdk"
-
-export PATH="$HOME/.node_modules/bin:$PATH"
-
-# Java configuration
-#export JAVA_HOME="/usr/lib/jvm/java-8-jdk"
-#export PATH="$JAVA_HOME/bin:$PATH"
-
-# Rust configuration
-export PATH="$HOME/.cargo/bin:$PATH"
-
-export rvm_silence_path_mismatch_check_flag=1
-
-# Ruby configuration
-# export PATH="$PATH:$(ruby -e 'puts Gem.user_dir')/bin"
-
-#HELLO KUBE
-export PATH="${KREW_ROOT:-$HOME/.krew}/bin:$PATH"
-
-## linux ssh-agent
-if [[ $HOST_OS == 'linux' ]]; then
-    [ -z "$SSH_AUTH_SOCK" ] && export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR}/ssh-agent.socket"
-    export PATH="$HOME/.local/bin/:$PATH"
-
-    export GOPATH="$HOME/.go"
-    export PATH="$GOPATH/bin:$PATH"
-    export PATH="$PATH:/usr/local/go/bin"
-
-    export BUP_DIR="$HOME/encfs/private/backups/bup/"
-fi
-
-if [[ $HOST_OS == 'mac' ]]; then
-    export PATH="/opt/homebrew/opt/go/bin:$PATH"
-    export GOPATH="$HOME/go"
-    export PATH="$GOPATH/bin:$PATH"
-    export PATH="$HOME/.local/bin:$PATH"
-    # brew rustup is keg-only: cargo/rustc proxies live here, not in ~/.cargo/bin
-    export PATH="/opt/homebrew/opt/rustup/bin:$PATH"
-    export UV_PYTHON=3.13
-fi
-
-export GOPROXY=https://proxy.golang.org,direct
-export GOPRIVATE=github.com/KosyanMedia
-
-export PATH="$PATH:$HOME/.rvm/bin"
-
-# ring lang
-export PATH="$PATH:$HOME/Opt/ring/bin"
-
-export NVM_DIR="$HOME/.nvm"
-
-## пу пу пу пу пу пу
-
-export OPENCODE_DISABLE_EXTERNAL_SKILLS=1
-export OPENCODE_DISABLE_CLAUDE_CODE=1
+case $SESSION_MODE in
+human)
+    export EDITOR=nvim VISUAL=nvim
+    [[ -z ${TERM_SESSION_ID+x} ]] && TERM_SESSION_ID=$(uuidgen)
+    ;;
+agent)
+    export EDITOR=true VISUAL=true GIT_EDITOR=true
+    export PAGER=cat GIT_PAGER=cat
+    setopt NO_NOMATCH
+    ;;
+program)
+    export EDITOR=nvim VISUAL=nvim
+    ;;
+esac
