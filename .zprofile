@@ -10,7 +10,7 @@ fi
 
 case $SESSION_MODE in
 human)
-    export THEME_OS_MODE="$(~/.local/bin/dark-notify -e)"
+    export THEME_OS_MODE="$(~/.local/bin/dark-notify -e </dev/null)"
     source ~/.zsh/autorun-tmux.zsh
     # [[ -s ~/.rvm/scripts/rvm ]] && source ~/.rvm/scripts/rvm
     ;;

@@ -1,0 +1,64 @@
+version: mcpproxy.policy/v1
+profiles:
+  dev:
+    servers:
+      - endless-library
+      - bfg-obsidian
+      - context7
+      - grep-app
+      - semble
+      - endless-library
+      - playwright
+  gamedev:
+    servers:
+      - endless-library
+      - bfg-obsidian
+      - krita
+      - blender
+      - godot
+      - tripo-api
+      - tripo-studio
+      - semble
+      - context7
+  personal:
+    servers:
+      - bfg-nextcloud
+      - bfg-qbittorrent
+      - endless-library
+      - bfg-obsidian
+      - playwright
+      - playwright-vivaldi-personal
+      - context7
+  salotech:
+    servers:
+      - endless-library
+      - bfg-obsidian
+      - bfg-nextcloud
+      - playwright
+      - playwright-vivaldi-personal
+      - semble
+      - context7
+      - salotech-slack
+      - salotech-atlassian
+      - salotech-freshdesk
+      - salotech-mongodb-watcher
+      - salotech-mongodb-ticket-monitor
+      - salotech-mongodb-freshdesk-mcp
+      - salotech-grafana
+      - gtu-grafana
+      - gtu-victoria-metrics
+      - gtu-victoria-logs
+      - salotech-opensearch
+      - salotech-miro-isa
+      - salotech-figma
+      - salotech-redash
+      - salotech-allure
+      - salotech-jenkins
+      - salotech-display
+  salotech-support:
+    servers:
+      - salotech-atlassian
+      - salotech-freshdesk
+      - salotech-mongodb-watcher
+      - salotech-opensearch
+      - salotech-redash
