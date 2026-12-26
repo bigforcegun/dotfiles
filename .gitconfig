@@ -64,3 +64,10 @@
 
 [url "git@github.com:KosyanMedia"]
     insteadOf = https://github.com/KosyanMedia
+
+[url "git@github.com:"]
+    pushInsteadOf = https://github.com/
+[credential "https://github.com"]
+    helper =
+[credential "https://gist.github.com"]
+    helper =
