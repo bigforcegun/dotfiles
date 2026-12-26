@@ -1,6 +1,8 @@
 # Keep broad rg searches cheap by default. Use --no-ignore only for a narrowed,
 # intentional path such as ~/.cache/opencode/<specific subtree>.
 --max-filesize=1M
+--hidden
+--glob=!**/.git/**
 --glob=!**/.cache/**
 --glob=!**/Cache/**
 --glob=!**/cache/**
