@@ -1,6 +1,7 @@
 // connectToDaemon for Paseo >= 0.18.2, where @getpaseo/cli ships as an esbuild bundle and
 // dist/utils/client.js no longer exists. Mirrors the CLI's own connectSelectedDaemon
-// (packages/cli/src/utils/client.ts) on the public packages it was built from:
+// (packages/cli/src/utils/client.ts) on the public packages it was built from, including the
+// >= 0.22 owner-socket path (ownerEndpoint) and the pre-0.22 local-credential paths:
 // @getpaseo/client/node/lean + @getpaseo/server/daemon-files. Same export name and options
 // shape as the old module, so move_chat.py and the eval stand's shims are unchanged.
 //
@@ -29,6 +30,17 @@ function clientId(home) {
   return `cid_${randomUUID().replace(/-/g, "")}`;
 }
 
+const LEGACY_LOCAL_CREDENTIAL = /^[A-Za-z0-9_-]{43}$/;
+
+function legacyLocalCredential(home) {
+  try {
+    const v = readFileSync(join(home, "local-credential"), "utf8").trim();
+    return LEGACY_LOCAL_CREDENTIAL.test(v) ? v : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function connectToDaemon(options) {
   const { createLeanHostClient, parseHostTarget } = await load("@getpaseo/client", "./node/lean");
   const files = await load("@getpaseo/server", "./daemon-files");
@@ -36,17 +48,27 @@ export async function connectToDaemon(options) {
   if (!target) throw new Error("connectToDaemon: options.target is required");
   const timeout = options.timeout ?? 15000;
   const home = target.kind === "instance" ? target.home : files.resolvePaseoHome();
-  const host = target.kind === "endpoint"
-    ? target.host
-    : (await files.waitForDaemonReady(home, { timeoutMs: timeout })).listen;
-  const password = parseHostTarget(host).password
-    || (process.env.PASEO_PASSWORD ? process.env.PASEO_PASSWORD : undefined);
-  const token = password ? null : files.readLocalCredentialForTarget(home, host);
+  const ready = target.kind === "endpoint"
+    ? { listen: target.host, ownerEndpoint: undefined }
+    : await files.waitForDaemonReady(home, { timeoutMs: timeout });
+  const host = ready.ownerEndpoint ?? ready.listen;
+  const password = ready.ownerEndpoint ? undefined
+    : parseHostTarget(host).password || (process.env.PASEO_PASSWORD ? process.env.PASEO_PASSWORD : undefined);
+  const auth = {};
+  if (password) {
+    auth.password = password;
+  } else if (!ready.ownerEndpoint && typeof files.readLocalCredentialForTarget === "function") {
+    if (files.readLocalCredentialForTarget(home, host)) {
+      auth.localCredential = () => files.readLocalCredentialForTarget(home, host) ?? undefined;
+    }
+  } else if (!ready.ownerEndpoint) {
+    const token = legacyLocalCredential(home);
+    if (token) auth.legacyLocalCredential = token;
+  }
   const client = createLeanHostClient(host, {
     clientId: clientId(home),
     clientType: "cli",
-    ...(password ? { password } : {}),
-    ...(token ? { localCredential: () => files.readLocalCredentialForTarget(home, host) ?? undefined } : {}),
+    ...auth,
     connectTimeoutMs: timeout,
     reconnect: { enabled: false },
   });

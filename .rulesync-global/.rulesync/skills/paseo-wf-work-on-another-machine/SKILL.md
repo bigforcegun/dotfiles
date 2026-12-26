@@ -8,4 +8,4 @@ disable-model-invocation: true
 ---
 Read $ARGUMENTS as: the first token is the remote host, everything after it is the task.
 
-Use the Paseo CLI with that remote host and the workspace I supplied. Launch an agent there for that task, inspect its output, and summarize the findings here. Use the CLI's global `--host` option for that destination.
+Use Paseo to list my connected hosts and pick that host. If it is a connected host, pass its `serverId` to `create_workspace` / `create_agent`; otherwise use the Paseo CLI with the global `--host` option for that destination. Launch an agent there, in the workspace I supplied, for that task, with an explicit provider and model. Inspect its output and summarize the findings here.

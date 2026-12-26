@@ -26,7 +26,7 @@ Commands:
   changes <from> <to>       Files changed between two tags in the plugin SDK packages,
                             skills/ and public-docs/.
   vendor-skills             Vendored skill bodies vs upstream skills/ at the daemon's tag.
-  vendor-commands [<from>]  Vendored wf-* commands vs orchestration-workflows.md sections at the
+  vendor-commands [<from>]  Vendored wf-* commands vs upstream workflow sections at the
                             daemon's tag; flags sections changed since <from> (default: previous).
   own-skills                Own paseo* skills (not shipped upstream) and their eval entry points.
   hooks                     Agent hook wiring vs the CLI hook surface.
@@ -325,10 +325,14 @@ vendor_skills() {
   done
 }
 
-# Workflow sections of orchestration-workflows.md ("## Title" with a quoted or fenced prompt) as
-# "wf-<slug>\t<body hash>".
+# Workflow sections ("## Title" with a quoted or fenced prompt) as "wf-<slug>\t<body hash>".
+# Up to v0.21.x they live in orchestration-workflows.md, from v0.22.0 in orchestration.md.
+workflow_doc() {
+  upstream_file public-docs/orchestration-workflows.md "$1" 2>/dev/null || upstream_file public-docs/orchestration.md "$1"
+}
+
 workflow_sections() {
-  upstream_file public-docs/orchestration-workflows.md "$1" | awk '
+  workflow_doc "$1" | awk '
     function flush() { if (slug != "" && prompt) { printf "%s\t", slug; cmd = "shasum | cut -c1-12"; printf "%s", body | cmd; close(cmd) } }
     /^## / { flush(); slug = tolower(substr($0, 4)); gsub(/[^a-z0-9]+/, "-", slug); gsub(/^-|-$/, "", slug); slug = "wf-" slug; body = ""; prompt = 0; next }
     slug != "" { body = body $0 "\n"; if (/^> / || /^```/) prompt = 1 }
@@ -343,10 +347,10 @@ vendor_commands() {
   [[ -n "$from" ]] || from=$(previous_version "${tag#v}")
   [[ -z "$from" || "$from" == v* ]] || from="v$from"
   now=$(workflow_sections "$tag")
-  [[ -n "$now" ]] || { problem "cannot read orchestration-workflows.md at $tag"; return; }
+  [[ -n "$now" ]] || { problem "cannot read workflow sections at $tag"; return; }
   if [[ -n "$from" ]]; then
     before=$(workflow_sections "$from")
-    [[ -n "$before" ]] || warn "cannot read orchestration-workflows.md at $from; changes not compared"
+    [[ -n "$before" ]] || warn "cannot read workflow sections at $from; changes not compared"
   fi
   printf 'upstream_tag=%s\ncompared_with=%s\n' "$tag" "${from:-none}"
   for file in "$global_dir"/skills/paseo-wf-*/SKILL.md; do
@@ -355,7 +359,7 @@ vendor_commands() {
     slug=${slug#paseo-}
     hash=$(awk -F'\t' -v s="$slug" '$1 == s { print $2 }' <<<"$now")
     if [[ -z "$hash" ]]; then
-      problem "command $slug has no matching section in orchestration-workflows.md at $tag"
+      problem "command $slug has no matching workflow section at $tag"
     elif [[ -n "${before:-}" && "$(awk -F'\t' -v s="$slug" '$1 == s { print $2 }' <<<"$before")" != "$hash" ]]; then
       if cut -f1 <<<"$before" | command grep -qxF "$slug"; then
         warn "command $slug: upstream section changed since $from; re-read it against ${file#"$repo_root"/}"
@@ -401,6 +405,19 @@ hooks() {
   events=$(command grep -oE 'hooks (claude|codex|opencode) [A-Za-z]+' "$hooks_file" | sort -u)
   [[ -n "$events" ]] || problem "no paseo hook invocations in $hooks_file"
   printf '%s\n' "$events" | sed 's/^/hook=/'
+  local tag agent src upstream_events ev
+  tag=$(daemon_tag) || return
+  for agent in claude codex; do
+    src="packages/server/src/terminal/agent-hooks/$agent/$agent.ts"
+    upstream_events=$(upstream_file "$src" "$tag" | command grep -oE '\{ event: "[A-Za-z]+"' | cut -d'"' -f2 | sort -u)
+    [[ -n "$upstream_events" ]] || { warn "cannot read $agent hook events from $src at $tag"; continue; }
+    for ev in $upstream_events; do
+      command grep -qxF "hooks $agent $ev" <<<"$events" || problem "$agent hook $ev is registered upstream at $tag but not wired in $hooks_file"
+    done
+    for ev in $(command grep -E "^hooks $agent " <<<"$events" | cut -d' ' -f3); do
+      command grep -qxF "$ev" <<<"$upstream_events" || warn "$agent hook $ev is wired but no longer registered upstream at $tag"
+    done
+  done
 }
 
 logs() {

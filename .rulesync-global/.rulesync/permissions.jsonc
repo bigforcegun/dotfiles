@@ -125,6 +125,13 @@
         "sudo pkgutil --forget": "deny",
         "rulesync generate": "deny",
         "npx rulesync generate": "deny"
+      },
+      "read": {
+        ".env": "deny",
+        "credentials/": "deny",
+        "~/.zshenv": "allow",
+        "~/.dotfiles/.zshenv": "allow",
+        "~/.rvm/**": "allow"
       }
     }
   },

@@ -200,6 +200,12 @@ Changed — both broke this skill silently:
   is gone, every call died with `Cannot find module …/utils/client.js`. Fixed by the adapter
   above; upstream source of truth is `packages/cli/src/utils/client.ts` → `connectSelectedDaemon`.
 
+- **0.22.0 moved local CLI auth to the owner socket**: `waitForDaemonReady` returns
+  `ownerEndpoint`, the client connects there with no credential, and
+  `readLocalCredentialForTarget` is gone from `daemon-files` — every call died with
+  `files.readLocalCredentialForTarget is not a function`. The adapter connects to `ownerEndpoint`
+  when present and keeps the older credential paths for daemons that do not publish it.
+
 ## Re-checking after an upgrade
 
 Pull these out of the new `app.asar` (`node_modules/@getpaseo/...`; the Desktop bundle ships no
@@ -211,7 +217,7 @@ depends on:
 @getpaseo/server  dist/server/server/session/workspace-provisioning/workspace-provisioning-service.js
 @getpaseo/client  dist/daemon-client.js            # importAgent, archiveAgent
 @getpaseo/client  dist/node/lean.js                # createLeanHostClient (adapter, >= 0.18.2)
-@getpaseo/server  dist/server/server/daemon-files.js  # waitForDaemonReady, readLocalCredentialForTarget
+@getpaseo/server  dist/server/server/daemon-files.js  # waitForDaemonReady (ownerEndpoint >= 0.22), readLocalCredentialForTarget (< 0.22)
 @getpaseo/cli     dist/commands/agent/import.js    # did --workspace finally appear?
 ```
 
