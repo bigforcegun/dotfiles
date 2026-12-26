@@ -23,12 +23,46 @@ describe("per-turn output rate", () => {
     expect(metric(store, 100000).value).toBe("~50/s");
   });
 
-  it.each(["claude", "codex"])("uses %s per-turn usage directly even when values increase", provider => {
+  it.each(["claude", "antigravity"])("uses %s per-turn usage directly even when values increase", provider => {
     expect(outputUsageScope(provider)).toBe("turn");
     const store = new TimelineStore("");
     complete(store, provider, "a", 100);
     complete(store, provider, "b", 300, 10000, 12000);
     expect(metric(store).value).toBe("~150/s");
+  });
+
+  it("sums Codex per-request usage as observed model calls (lower bound)", () => {
+    expect(outputUsageScope("codex")).toBe("steps");
+    const store = new TimelineStore("");
+    const agent = { provider: "codex", activeTurn: { turnId: "cx", startedAt: new Date(1000).toISOString() } };
+    store.ingestLive({ epoch: "e", seq: 1, timestamp: 1000, event: { type: "turn_started", provider: "codex", turnId: "cx" } });
+    store.updateAgent({ ...agent, lastUsage: { outputTokens: 203 } });
+    store.updateAgent({ ...agent, lastUsage: { outputTokens: 132 } });
+    store.updateAgent({ ...agent, lastUsage: { outputTokens: 118 } });
+    store.ingestLive({ epoch: "e", seq: 2, timestamp: 5000, event: { type: "turn_completed", provider: "codex", turnId: "cx", usage: { outputTokens: 118 } } });
+    expect(store.snapshot().outputRate?.tokens).toBe(453);
+    expect(metric(store).hint).toContain("lower bound");
+  });
+
+  it("excludes merged observed tool time from the denominator", () => {
+    const store = new TimelineStore("");
+    let seq = 0;
+    const tool = (callId: string, status: "running" | "completed", timestamp: number) => store.ingestLive({ epoch: "e", seq: ++seq, timestamp, event: { type: "timeline", provider: "claude", turnId: "t", item: { type: "tool_call", callId, name: "Bash", detail: { type: "shell", command: "x" }, status, error: null } } });
+    store.ingestLive({ epoch: "e", seq: ++seq, timestamp: 0, event: { type: "turn_started", provider: "claude", turnId: "t" } });
+    tool("a", "running", 1000); tool("b", "running", 2000); tool("a", "completed", 4000); tool("b", "completed", 5000);
+    store.ingestLive({ epoch: "e", seq: ++seq, timestamp: 10000, event: { type: "turn_completed", provider: "claude", turnId: "t", usage: { outputTokens: 600 } } });
+    expect(store.snapshot(20000).outputRate).toMatchObject({ spanMs: 10000, toolMs: 4000, durationMs: 6000, value: 100 });
+    expect(metric(store, 20000).hint).toContain("excludes 4000 ms observed tool time");
+  });
+
+  it("counts a still-running tool up to now and drops implausible rates", () => {
+    const rates = new TurnOutputRates();
+    rates.start("t", "claude", 0);
+    rates.usage("t", "claude", { outputTokens: 100 }, false, 500);
+    expect(rates.rate("t", 2000, (from, to) => to - 1000)).toMatchObject({ toolMs: 1000, durationMs: 1000, value: 100 });
+    expect(rates.rate("t", 2000, () => 1950)).toBeUndefined();
+    rates.usage("t", "claude", { outputTokens: 20_000 }, true, 2000);
+    expect(rates.rate(undefined, 3000)).toBeUndefined();
   });
 
   it("takes a delta only for an explicitly cumulative source; never invents a first baseline", () => {

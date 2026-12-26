@@ -154,6 +154,26 @@ export class TimelineAccounting {
     }
   }
 
+  /** Union of observed tool spans clipped to [from, to]; a running tool extends to `to`. */
+  toolTimeWithin(from: number, to: number): number {
+    if (!(to > from)) return 0;
+    const spans: [number, number][] = [];
+    for (const [callId, started] of this.#toolStarted) {
+      const ended = this.#toolEnded.get(callId);
+      if (ended !== undefined && ended < started) continue;
+      const start = Math.max(from, started), end = Math.min(to, ended ?? to);
+      if (end > start) spans.push([start, end]);
+    }
+    spans.sort((left, right) => left[0] - right[0]);
+    let total = 0, cursorStart = -Infinity, cursorEnd = -Infinity;
+    for (const [start, end] of spans) {
+      if (start > cursorEnd) { if (cursorEnd > cursorStart) total += cursorEnd - cursorStart; cursorStart = start; cursorEnd = end; }
+      else if (end > cursorEnd) cursorEnd = end;
+    }
+    if (cursorEnd > cursorStart) total += cursorEnd - cursorStart;
+    return total;
+  }
+
   forgetText(block: PulseBlock): void {
     if (block.kind !== "text") return;
     for (const key of [`message:${block.id.slice(5)}`, `seq:${block.order}`]) {

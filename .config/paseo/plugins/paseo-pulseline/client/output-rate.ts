@@ -7,9 +7,18 @@ export interface OutputRate {
   readonly turnId: string;
   readonly turn: "current turn" | "last turn";
   readonly tokens: number;
-  readonly source: "provider turn output" | "observed OpenCode steps (lower bound)";
+  readonly source: "provider turn output" | "observed model calls (lower bound)";
+  /** Turn span minus merged observed tool time: the denominator. */
   readonly durationMs: number;
+  readonly spanMs: number;
+  readonly toolMs: number;
 }
+
+/** Merged observed tool time (ms) clipped to [from, to]. */
+export type ToolTimeWithin = (from: number, to: number) => number;
+
+export const MIN_MODEL_MS = 100;
+export const MAX_PLAUSIBLE_TPS = 5000;
 interface TurnOutput {
   provider: string;
   start: number;
@@ -21,9 +30,10 @@ interface TurnOutput {
 }
 
 export function outputUsageScope(provider: string): OutputUsageScope | undefined {
-  // Pinned v0.14.0 adapter evidence and SDK scope are documented in DESIGN.md.
-  if (provider === "claude" || provider === "codex") return "turn";
-  if (provider === "opencode") return "steps";
+  // Pinned v0.22.2 adapter evidence and SDK scope are documented in DESIGN.md.
+  if (provider === "claude" || provider === "antigravity") return "turn";
+  // Codex `last` and OpenCode step-finish usage describe one model call, not the turn.
+  if (provider === "codex" || provider === "opencode") return "steps";
   return undefined;
 }
 
@@ -112,12 +122,18 @@ export class TurnOutputRates {
     }
   }
 
-  rate(activeId: string | undefined, now: number): OutputRate | undefined {
+  rate(activeId: string | undefined, now: number, toolTime: ToolTimeWithin = () => 0): OutputRate | undefined {
     const measure = (id: string, turn: TurnOutput, current: boolean): OutputRate | undefined => {
-      const durationMs = (current ? now : turn.end ?? turn.start) - turn.start;
-      if (turn.tokens === undefined || !Number.isFinite(durationMs) || durationMs <= 0) return undefined;
-      return { value: turn.tokens * 1000 / durationMs, approximate: true, turnId: id,
-        turn: current ? "current turn" : "last turn", tokens: turn.tokens, durationMs, source: turn.provider === "opencode" ? "observed OpenCode steps (lower bound)" : "provider turn output" };
+      const end = current ? now : turn.end ?? turn.start;
+      const spanMs = end - turn.start;
+      if (turn.tokens === undefined || !Number.isFinite(spanMs) || spanMs <= 0) return undefined;
+      const toolMs = Math.min(spanMs, Math.max(0, toolTime(turn.start, end)));
+      const durationMs = spanMs - toolMs;
+      if (durationMs < MIN_MODEL_MS) return undefined;
+      const value = turn.tokens * 1000 / durationMs;
+      if (value > MAX_PLAUSIBLE_TPS) return undefined;
+      return { value, approximate: true, turnId: id, turn: current ? "current turn" : "last turn", tokens: turn.tokens,
+        durationMs, spanMs, toolMs, source: outputUsageScope(turn.provider) === "steps" ? "observed model calls (lower bound)" : "provider turn output" };
     };
     const active = activeId ? this.#turns.get(activeId) : undefined;
     if (active && !active.completed) {

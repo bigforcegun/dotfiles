@@ -8,6 +8,7 @@ import {
   type StreamEvent,
   type TimelineSourceItem,
 } from "./model";
+import { cacheHit, type CacheHit } from "./cache-hit";
 import { TurnOutputRates, type OutputRate } from "./output-rate";
 import { reasoningRuns } from "./reasoning-runs";
 import { TokenTotals } from "./token-totals";
@@ -65,6 +66,7 @@ export interface TimelineSnapshot {
   readonly turnDurationMs?: number;
   readonly outputRate?: OutputRate;
   readonly tokenTotals?: PulseMetrics;
+  readonly cacheHit?: CacheHit;
   readonly usageObservedSince?: number;
   readonly usageObservationGaps?: boolean;
   readonly earlierUsageUnobserved?: boolean;
@@ -84,6 +86,7 @@ export class TimelineStore {
   #bufferTruncated = false;
   #reported: PulseMetrics = {};
   readonly #tokens = new TokenTotals();
+  #provider: string | undefined;
   #oldestHistory = Infinity;
   #hasOlder = false;
   #loadingOlder = false;
@@ -193,6 +196,7 @@ export class TimelineStore {
   markIncomplete(): void { if (!this.#gap) { this.#gap = true; this.#changed(); } }
 
   updateAgent(agent: TimelineAgentState): void {
+    if (agent.provider !== this.#provider) { this.#provider = agent.provider; this.#changed(); }
     const previousTurnId = this.#activeTurnId;
     const candidate = agent.activeTurn?.turnId;
     // A live start owns busy until its terminal event. Catalog fills unknown turns only.
@@ -254,9 +258,12 @@ export class TimelineStore {
     const suffix = this.#activeTurnId
       ? (activeBlock?.kind ?? "busy")
       : (lastBlock?.kind ?? (tokenTotal > 0 ? `${tokenTotal} tok` : undefined));
-    const outputRate = this.outputRates.rate(this.#activeTurnId, now);
+    const outputRate = this.outputRates.rate(this.#activeTurnId, now, (from, to) => this.#accounting.toolTimeWithin(from, to));
+    const tokenTotals = this.#tokens.metrics();
+    const hit = cacheHit(this.#provider, tokenTotals);
     return this.#cached = {
-      tokenTotals: this.#tokens.metrics(),
+      tokenTotals,
+      ...(hit ? { cacheHit: hit } : {}),
       ...(this.#tokens.since !== undefined ? { usageObservedSince: this.#tokens.since } : {}),
       usageObservationGaps: this.#observationInterrupted,
       earlierUsageUnobserved: this.#oldestHistory < (this.#tokens.since ?? Infinity),

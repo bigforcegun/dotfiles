@@ -145,7 +145,7 @@ it("makes named live transitions authoritative over stale catalog snapshots with
 
 it("promotes format units before rounding would cross 1000", () => {
   for (const value of [999.5, 999.6, 999.96, 1000]) {
-    const view = buildPulseView({ ...empty, tokenTotals: { inputTokens: { value } }, metrics: { inputTokens: { value } }, outputRate: { value, approximate: true, turn: "last turn", turnId: "t", tokens: value, durationMs: 1000, source: "provider turn output" } });
+    const view = buildPulseView({ ...empty, tokenTotals: { inputTokens: { value } }, metrics: { inputTokens: { value } }, outputRate: { value, approximate: true, turn: "last turn", turnId: "t", tokens: value, durationMs: 1000, spanMs: 1000, toolMs: 0, source: "provider turn output" } });
     expect(view.metrics.find(line => line.id === "input")?.value).toBe("1k");
     expect(view.metrics.find(line => line.id === "output-rate")?.value).not.toMatch(/1000/);
   }

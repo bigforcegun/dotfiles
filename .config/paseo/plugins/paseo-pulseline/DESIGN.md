@@ -123,22 +123,31 @@ store preserves the observation ledger and resets it on epoch change. Tooltips
 show chat sum (~), exact provider latest request, and, when history predates live
 observation, `since HH:MM — earlier turns not observed`. Recent turn IDs are
 retained for duplicate protection; old wire replay is also gated by seq high-water.
-Cost remains provider-reported latest value, not accumulated or price-derived;
+The cache cell shows the hit share of chat sums when computable: Codex
+cached/input, others cached/(input+cached); Claude and OpenCode omit cache
+writes, so their share is an upper bound (≤). Cost remains provider-reported latest value, not accumulated or price-derived;
 small positive values display <$0.01 / <1¢. Context is a provider snapshot.
 
-Provider scope is shared with output-rate.ts (host v0.14.0):
-- Codex: tokenUsage.last fields, forwarded at completion; direct per-turn usage.
+Provider scope is shared with output-rate.ts (host v0.22.2, re-audited 2026-12-22):
+- Codex: tokenUsage.last = ONE model request (rollout token_count: last per
+  request, total cumulative; total = input + output, so input includes cached).
+  Scope "steps": sum fresh observed requests, skip the completion echo. LOWER BOUND.
 - Claude: result.usage fields (main-loop per-turn usage), not cumulative
   modelUsage/cost. Reference: https://code.claude.com/docs/en/agent-sdk/typescript#sdkresultmessage
-- OpenCode: each step-finish overwrites input/output/cache; sum fresh observed
+- OpenCode v1 adapter (opencode 1.x): each step-finish overwrites input/output/cache; sum fresh observed
   steps and do not add the completion echo. Missing/indistinguishable catalog
   steps mean a LOWER BOUND, explicitly approximate. Cost alone is cumulative.
-No audited adapter exposes cumulative chat token counts through these fields.
+- Antigravity (ACP PromptResponse.usage): per turn. Verified on 4 agents: lastUsage
+  equals the sum of that turn's agy gen_metadata calls. No cost is reported.
+Unsupported: the OpenCode v2 adapter (opencode >= 2.10) reports SESSION-cumulative
+tokens under the same provider id; client code cannot tell the adapters apart.
 The explicit cumulative normalization path is tested synthetically using
 consecutive completion deltas; it requires a known baseline and rejects resets.
 
 Output TPS divides one turn's attributed output by its observed start→end
-span (~). Current measurable turn is shown while running, otherwise the last
+span minus the union of observed tool spans inside it (running tools count up to
+now) (~). It keeps time to first token and unobserved waits. Under 100ms of model
+time or above 5000 tok/s yields no value (Paseo's own metrics use the same guards). Current measurable turn is shown while running, otherwise the last
 measurable completion; idle freezes the last result. Tooltip names turn/id,
 count, span and source, including OpenCode lower-bound coverage. Historical
 canonical pages have no usage or terminal events, so new descriptors cannot

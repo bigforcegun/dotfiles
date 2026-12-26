@@ -205,9 +205,16 @@ function metricLines(snapshot: TimelineSnapshot): readonly PulseMetricLine[] {
   const lines = [
     tokens("input", "ArrowDown", "Input tokens", "inputTokens"),
     tokens("output", "ArrowUp", "Output tokens", "outputTokens"),
-    tokens("cache", "Database", "Cached input tokens", "cachedInputTokens"),
+    (() => {
+      const cache = tokens("cache", "Database", "Cached input tokens", "cachedInputTokens");
+      const hit = snapshot.cacheHit;
+      if (!hit) return cache;
+      const pct = Math.round(hit.value * 100);
+      return { ...cache, value: `${hit.bound === "upper" ? "≤" : "~"}${pct}%`,
+        hint: `Cache hit: ${pct}% of prompt tokens (${hit.formula}; chat sums, ~ approximate${hit.bound === "upper" ? "; cache writes not reported, so at most this" : ""}). ${cache.hint}` };
+    })(),
     line("output-rate", "Zap", "Output tokens per second", snapshot.outputRate,
-      snapshot.outputRate ? `Approximate ${snapshot.outputRate.turn} (${snapshot.outputRate.turnId}): ${snapshot.outputRate.tokens} output tokens / ${snapshot.outputRate.durationMs} ms; ${snapshot.outputRate.source}; includes waits.` : "No retained turn has measured output tokens and duration.", outputRate),
+      snapshot.outputRate ? `Approximate ${snapshot.outputRate.turn} (${snapshot.outputRate.turnId}): ${snapshot.outputRate.tokens} output tokens / ${snapshot.outputRate.durationMs} ms (turn ${snapshot.outputRate.spanMs} ms, excludes ${snapshot.outputRate.toolMs} ms observed tool time); ${snapshot.outputRate.source}; includes time to first token and unobserved waits.` : "No retained turn has measured output tokens and duration.", outputRate),
     line("text-rate", "Gauge", "Text units per second", m.textRateCharsPerSecond, "Unique assistant UTF-16 units / observed work spans.", rate),
     line("turn", "MessageSquare", "Turn duration (ms)", snapshot.turnDurationMs === undefined ? undefined : { value: snapshot.turnDurationMs, approximate: true }, "Observed start to now while running; reconstructed for history.", duration),
     line("chat", "Clock", "Chat work duration (ms)", m.chatDurationMs, "Sum of observed turn spans; excludes idle gaps.", duration),
@@ -225,7 +232,7 @@ function metricLines(snapshot: TimelineSnapshot): readonly PulseMetricLine[] {
     ...(!m.cachedInputTokens ? ["cache"] : []), ...(!used && !max ? ["context"] : []), ...(!m.totalCostUsd ? ["cost"] : []),
   ]);
   return lines.map(line => ({ ...line,
-    value: snapshot.loadingOlder && line.value !== "—" && !line.value.startsWith("~") ? `~${line.value}` : line.value,
+    value: snapshot.loadingOlder && line.value !== "—" && !/^[~≤]/.test(line.value) ? `~${line.value}` : line.value,
     hint: `${line.hint}${line.value === "—" && unreported.has(line.id) ? " not reported for this chat." : ""}${snapshot.historyDerivedMetrics?.includes(line.id) ? " Includes estimates derived from history (row timestamps and turn boundaries)." : ""}${snapshot.loadingOlder ? " History loading; chat-derived totals are provisional." : ""}`,
   }));
 }
