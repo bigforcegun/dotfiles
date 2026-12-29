@@ -6,12 +6,10 @@
 <dict>
     <key>Label</key>
     <string>com.bigforcegun.maid</string>
+    <!-- Грязный хак, ибо macOS странная: зажатый Control вешает апплет на старте. Подробности в bin/applet-launch -->
     <key>ProgramArguments</key>
     <array>
-        <string>/usr/bin/open</string>
-        <string>-g</string>
-        <string>-j</string>
-        <string>-a</string>
+        <string>/Users/bigforcegun/.dotfiles/bin/applet-launch</string>
         <string>/Users/bigforcegun/Applications/Maid.app</string>
     </array>
     <!-- раз в час; пропуски во сне launchd догоняет одним запуском при пробуждении -->

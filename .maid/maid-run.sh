@@ -2,6 +2,7 @@
 # maid-run — hourly Maid pass over ~/Downloads.
 #
 # Chain: launchd (com.bigforcegun.maid, hourly + RunAtLoad)
+#   → bin/applet-launch (retries an applet stuck on its startup screen)
 #   → ~/Applications/Maid.app (applet with Full Disk Access; ~/.Trash needs FDA)
 #   → this script (inherits FDA while the applet waits)
 #   → maid clean with ~/.maid/rules.rb.

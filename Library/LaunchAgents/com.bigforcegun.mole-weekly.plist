@@ -5,9 +5,11 @@
 <dict>
     <key>Label</key>
     <string>com.bigforcegun.mole-weekly</string>
+    <!-- Грязный хак, ибо macOS странная: зажатый Control вешает апплет на старте. Подробности в bin/applet-launch -->
     <key>ProgramArguments</key>
     <array>
-        <string>/Users/bigforcegun/Applications/MoleWeekly.app/Contents/MacOS/applet</string>
+        <string>/Users/bigforcegun/.dotfiles/bin/applet-launch</string>
+        <string>/Users/bigforcegun/Applications/MoleWeekly.app</string>
     </array>
     <key>AssociatedBundleIdentifiers</key>
     <string>com.bigforcegun.mole-weekly</string>

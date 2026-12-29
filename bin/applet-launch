@@ -1,0 +1,24 @@
+#!/bin/zsh -f
+# applet-launch /path/to/Some.app
+#
+# ГРЯЗНЫЙ ХАК, ибо macOS странная: если в момент старта AppleScript-апплета зажат Control,
+# он показывает окно «Run / Quit», даже когда OSAAppletShowStartupScreen=false.
+# При запуске из launchd окно никто не видит, апплет висит вечно и блокирует следующие запуски.
+# Поэтому: запустить, подождать, и если апплет жив, но скрипт (дочерний процесс) не начал, убить и повторить.
+# Работающий апплет не трогаем: чистка Mole может идти десятки минут.
+
+emulate -L zsh
+setopt no_unset
+
+APP=${${1:?usage: applet-launch /path/to/Some.app}:A}
+
+for try in 1 2 3; do
+  /usr/bin/open -g -j -a $APP || exit 1
+  sleep 10
+  pid=$(pgrep -f "^$APP/Contents/MacOS/applet") || exit 0
+  pgrep -P $pid >/dev/null && exit 0
+  print -u2 "$(date '+%F %T') $APP: pid $pid stuck on the startup screen, killing (try $try)"
+  kill $pid
+  sleep 1
+done
+exit 1
