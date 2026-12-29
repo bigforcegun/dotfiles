@@ -30,6 +30,8 @@ The user requires a complete durable zsh history. The real file is `~/.zsh_histo
 
 ### Forensics
 
+> 2026-12-27: `_zsh_history_writer_log` and its `zshexit` hook were removed in [[2026-12-28-agents-vs-user-shell]]. `writers.log` is no longer written; `bin/zsh-history-trace` remains.
+
 - `~/.zsh_history_bfpc.writers.log` is written by `_zsh_history_writer_log` in `.zshrc` through `zshexit`; each ordinary interactive shell exit records PID, PPID, TTY, history limits/options, shell command, and parent command.
 - `~/.zsh_history_bfpc.fs_usage.log` is legacy raw output from the earlier noisy watcher. Do not treat it as trustworthy evidence without exact operation/path filtering.
 - `bin/zsh-history-trace` is the current supported foreground tracer. It does not daemonize or use `launchctl`.

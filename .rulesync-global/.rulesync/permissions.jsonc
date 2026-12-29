@@ -131,7 +131,15 @@
         "credentials/": "deny",
         "~/.zshenv": "allow",
         "~/.dotfiles/.zshenv": "allow",
-        "~/.rvm/**": "allow"
+        "~/.rvm/**": "allow",
+        "~/.gitconfig-private/**": "allow",
+        "~/.dotfiles/.gitconfig-private/**": "allow",
+        "~/.githooks/**": "allow",
+        "~/.dotfiles/.githooks/**": "allow",
+        "~/.gitignore-global": "allow",
+        "~/.dotfiles/.gitignore-global": "allow",
+        "~/.config/ripgrep/config": "allow",
+        "~/.dotfiles/.config/ripgrep/config": "allow"
       }
     }
   },
