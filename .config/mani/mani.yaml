@@ -1,0 +1,135 @@
+# Mani repository catalog & safe sync tasks (PUBLIC)
+# Export MANI_CONFIG="$HOME/.config/mani/mani.yaml" so `mani` works from any dir.
+#
+# Quick examples:
+#   mani run status -t ai-platform
+#   mani run dirty -t sources
+#   mani run fetch -T daily_https
+#   mani run fetch -T daily_ssh MAX_AGE_HOURS=12
+#   mani tui
+
+import:
+  - sources.yaml
+  - projects.yaml
+
+specs:
+  fetch_batched:
+    parallel: true
+    forks: 3
+    ignore_errors: true
+    ignore_non_existing: true
+    output: table
+  dashboard:
+    parallel: true
+    forks: 8
+    ignore_errors: true
+    ignore_non_existing: true
+    output: table
+    omit_empty_rows: true
+
+targets:
+  daily_https:
+    tags_expr: "daily && https"
+  daily_ssh:
+    tags_expr: "daily && ssh"
+  weekly_https:
+    tags_expr: "weekly && https"
+  weekly_ssh:
+    tags_expr: "weekly && ssh"
+  ai:
+    tags: [ai-platform]
+
+tasks:
+  status:
+    desc: Compact git status (branch, dirty, ahead/behind, last commit)
+    spec: dashboard
+    cmd: |
+      br=$(git symbolic-ref --short HEAD 2>/dev/null || git describe --tags --exact-match 2>/dev/null || git rev-parse --short HEAD 2>/dev/null || echo "empty")
+      st=""
+      git diff --quiet --ignore-submodules 2>/dev/null || st="${st}*"
+      git diff --cached --quiet --ignore-submodules 2>/dev/null || st="${st}+"
+      [ -n "$(git ls-files --others --exclude-standard 2>/dev/null | head -n1)" ] && st="${st}?"
+      ab=$(git rev-list --left-right --count @{u}...HEAD 2>/dev/null | awk '{if($1>0)printf "↓%d",$1; if($2>0)printf "↑%d",$2}' || true)
+      [ -z "$ab" ] && ! git rev-parse --abbrev-ref @{u} >/dev/null 2>&1 && ab="∅"
+      last=$(git log -1 --format="%cr | %<(70,trunc)%s" 2>/dev/null || true)
+      [ -z "$last" ] && last="no commits"
+      printf "%-28s %-6s %-6s %s\n" "$br" "[$st]" "[$ab]" "$last"
+
+  dirty:
+    desc: Show only repositories with uncommitted/untracked changes
+    spec: dashboard
+    cmd: |
+      porc=$(git status --porcelain 2>/dev/null)
+      [ -z "$porc" ] && exit 0
+      cnt=$(printf "%s\n" "$porc" | wc -l | tr -d " ")
+      br=$(git symbolic-ref --short HEAD 2>/dev/null || git rev-parse --short HEAD 2>/dev/null || echo "empty")
+      printf "%-28s %s changed file(s)\n" "$br" "$cnt"
+
+  stale:
+    desc: Show repos whose FETCH_HEAD is older than MAX_AGE_HOURS (default 24)
+    spec: dashboard
+    cmd: |
+      max_h="${MAX_AGE_HOURS:-24}"
+      fh=$(git rev-parse --git-path FETCH_HEAD 2>/dev/null || true)
+      if [ -z "$fh" ] || [ ! -f "$fh" ]; then
+        echo "never fetched"
+        exit 0
+      fi
+      mtime=$(stat -f %m "$fh" 2>/dev/null || echo 0)
+      age=$(( $(date +%s) - mtime ))
+      if [ "$age" -ge $(( max_h * 3600 )) ]; then
+        echo "stale ($((age/3600))h)"
+      fi
+
+  fetch:
+    desc: Safe batched fetch origin --prune (stall detection + 300s ceiling, no auto-gc, 1 pack thread)
+    spec: fetch_batched
+    env:
+      GIT_TERMINAL_PROMPT: "0"
+      GIT_SSH_COMMAND: "ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=3"
+    cmd: |
+      if [ -n "${MAX_AGE_HOURS:-}" ]; then
+        fh=$(git rev-parse --git-path FETCH_HEAD 2>/dev/null || true)
+        if [ -n "$fh" ] && [ -f "$fh" ]; then
+          mtime=$(stat -f %m "$fh" 2>/dev/null || echo 0)
+          age=$(( $(date +%s) - mtime ))
+          if [ "$age" -lt $(( MAX_AGE_HOURS * 3600 )) ]; then
+            echo "fresh ($((age/3600))h)"
+            exit 0
+          fi
+        fi
+      fi
+      t="${FETCH_TIMEOUT:-300}s"
+      out=$(gtimeout -k 10s "$t" git -c gc.auto=0 -c pack.threads=1 -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=30 fetch origin --prune 2>&1); rc=$?
+      if [ $rc -eq 124 ] || [ $rc -eq 137 ]; then echo "TIMEOUT ($t)"; exit 1; fi
+      if [ $rc -ne 0 ]; then
+        err=$(printf "%s\n" "$out" | grep -m1 -E 'Host key verification failed|Permission denied|Connection refused|Connection timed out|kex_exchange_identification|No route to host|Could not resolve|fatal:|error:' || printf "%s\n" "$out" | tail -n1)
+        printf "ERR: %s\n" "$err"
+        exit $rc
+      fi
+      if printf "%s\n" "$out" | grep -qE ' -> |\[new |\[deleted\]|\[tag update\]'; then
+        echo "updated"
+      else
+        echo "ok"
+      fi
+
+  fetch-all:
+    desc: Safe batched fetch --all --prune (all remotes, stall detection + 300s ceiling)
+    spec: fetch_batched
+    env:
+      GIT_TERMINAL_PROMPT: "0"
+      GIT_SSH_COMMAND: "ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=3"
+    cmd: |
+      t="${FETCH_TIMEOUT:-300}s"
+      out=$(gtimeout -k 10s "$t" git -c gc.auto=0 -c pack.threads=1 -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=30 fetch --all --prune 2>&1); rc=$?
+      if [ $rc -eq 124 ] || [ $rc -eq 137 ]; then echo "TIMEOUT ($t)"; exit 1; fi
+      if [ $rc -ne 0 ]; then
+        err=$(printf "%s\n" "$out" | grep -m1 -E 'Host key verification failed|Permission denied|Connection refused|Connection timed out|kex_exchange_identification|No route to host|Could not resolve|fatal:|error:' || printf "%s\n" "$out" | tail -n1)
+        printf "ERR: %s\n" "$err"
+        exit $rc
+      fi
+      if printf "%s\n" "$out" | grep -qE ' -> |\[new |\[deleted\]|\[tag update\]'; then
+        echo "updated"
+      else
+        echo "ok"
+      fi

@@ -15,6 +15,7 @@ kubectl
 gitleaks
 lazygit 
 lazydocker
+mani
 q
 docker
 gource

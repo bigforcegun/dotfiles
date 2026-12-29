@@ -1,5 +1,7 @@
 tmux
 gpg
+git-crypt
+coreutils
 git-xargs
 antigen
 eza

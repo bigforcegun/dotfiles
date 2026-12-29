@@ -1,0 +1,501 @@
+#!/usr/bin/env python3
+"""
+repo-sync — batched E-core git fetch runner over `mani` with KeePassXC + terminal-notifier flow.
+
+Commands:
+  repo-sync tick [--force-notify]        Scheduled entrypoint (launchd): HTTPS always, SSH if unlocked else notify
+  repo-sync sync [--force] [--daily] [--weekly] [--https-only] [--ssh-only]
+  repo-sync unlock-and-sync [--force] [--daily-only]
+  repo-sync status                       Show ssh-agent state & stale repo counts
+  repo-sync test-notify                  Trigger live E2E banner -> KeePassXC unlock -> daily_ssh fetch
+"""
+
+from __future__ import annotations
+
+import argparse
+import fcntl
+import json
+import os
+import shlex
+import subprocess
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+HOME = Path.home()
+MANI_CONFIG = os.environ.get("MANI_CONFIG", str(HOME / ".config/mani/mani.yaml"))
+CACHE_DIR = HOME / ".cache/repo-sync"
+LOCK_FILE = CACHE_DIR / "repo-sync.lock"
+LAST_NOTIFY_FILE = CACHE_DIR / "last-notify"
+LOG_FILE = CACHE_DIR / "repo-sync.log"
+MAX_LOG_BYTES = 1_000_000
+
+DAILY_MAX_AGE_HOURS = 20
+WEEKLY_MAX_AGE_HOURS = 144  # 6 days
+NOTIFY_COOLDOWN_HOURS = 18
+UNLOCK_WAIT_SECONDS = 120
+
+
+def _build_env() -> dict[str, str]:
+    env = {
+        **os.environ,
+        "PATH": f"/opt/homebrew/bin:/usr/local/bin:{HOME}/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+        "MANI_CONFIG": MANI_CONFIG,
+    }
+    if not env.get("SSH_AUTH_SOCK"):
+        r = subprocess.run(["/bin/launchctl", "getenv", "SSH_AUTH_SOCK"], capture_output=True, text=True)
+        sock = r.stdout.strip()
+        if sock:
+            env["SSH_AUTH_SOCK"] = sock
+    return env
+
+
+BASE_ENV = _build_env()
+
+
+def log(msg: str):
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    line = f"[{ts}] {msg}"
+    if sys.stdout.isatty():
+        print(line, flush=True)
+    try:
+        if LOG_FILE.exists() and LOG_FILE.stat().st_size > MAX_LOG_BYTES:
+            tail = LOG_FILE.read_text(errors="replace").splitlines()[-500:]
+            LOG_FILE.write_text("\n".join(tail) + "\n")
+        with open(LOG_FILE, "a") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass
+
+
+def ssh_agent_state() -> str:
+    """Return 'unlocked', 'locked', or 'dead' (unreachable/missing SSH_AUTH_SOCK)."""
+    r = subprocess.run(["ssh-add", "-l"], capture_output=True, text=True, env=BASE_ENV)
+    if r.returncode == 0:
+        return "unlocked" if r.stdout.strip() else "locked"
+    if r.returncode == 1:
+        return "locked"
+    return "dead"
+
+
+def run_mani(args: list[str], extra_env: dict[str, str] | None = None, background_qos: bool = False) -> tuple[int, str, str]:
+    cmd = ["mani", "-c", MANI_CONFIG] + args
+    if background_qos:
+        cmd = ["taskpolicy", "-b"] + cmd
+    env = {**BASE_ENV, **(extra_env or {})}
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, env=env)
+        return r.returncode, r.stdout, r.stderr
+    except OSError as e:
+        return 127, "", str(e)
+
+
+def _parse_mani_json(stdout: str, stderr: str, rc: int, context: str) -> tuple[list[dict] | None, str | None]:
+    """Parse `mani -o json` stdout. Returns (rows, error_message)."""
+    if rc != 0:
+        err = (stderr or stdout).strip().splitlines()[:1]
+        msg = err[0] if err else f"exit code {rc}"
+        log(f"mani failed ({context}): rc={rc} {msg}")
+        return None, msg
+    s = stdout.strip()
+    if not s:
+        return [], None
+    try:
+        data = json.loads(s)
+    except json.JSONDecodeError as e:
+        log(f"mani JSON decode error ({context}): {e} | stderr={stderr.strip()[:200]}")
+        return None, f"JSON decode error: {e}"
+    if not isinstance(data, list):
+        log(f"mani JSON unexpected type ({context}): {type(data).__name__}")
+        return None, f"unexpected JSON type: {type(data).__name__}"
+    return data, None
+
+
+def _row_output(row: dict) -> str:
+    out = row.get("output")
+    if isinstance(out, list):
+        return "\n".join(str(x) for x in out).strip()
+    if out is None:
+        return ""
+    return str(out).strip()
+
+
+def list_target_projects(target: str) -> list[str]:
+    rc, stdout, stderr = run_mani(["list", "projects", "-T", target, "--color=false", "-o", "json"])
+    rows, err = _parse_mani_json(stdout, stderr, rc, f"list {target}")
+    if err is not None or rows is None:
+        return []
+    return [str(r.get("name") or r.get("project") or r.get("Project")) for r in rows if isinstance(r, dict) and (r.get("name") or r.get("project") or r.get("Project"))]
+
+
+def count_stale(target: str, max_age_hours: int) -> tuple[list[str] | None, str | None]:
+    rc, stdout, stderr = run_mani(
+        ["run", "stale", "-T", target, "-s", "--color=false", "-o", "json"],
+        extra_env={"MAX_AGE_HOURS": str(max_age_hours)},
+    )
+    rows, err = _parse_mani_json(stdout, stderr, rc, f"stale {target}")
+    if err is not None or rows is None:
+        return None, err
+    stale: list[str] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        proj = row.get("project") or row.get("Project")
+        val = _row_output(row)
+        if proj and (val or row.get("exit_code", 0) != 0):
+            stale.append(str(proj))
+    return stale, None
+
+
+def run_fetch_target(target: str, max_age_hours: int | None = None) -> dict:
+    extra = {}
+    if max_age_hours is not None:
+        extra["MAX_AGE_HOURS"] = str(max_age_hours)
+    log(f"fetch target={target} max_age_h={max_age_hours}")
+    rc, stdout, stderr = run_mani(
+        ["run", "fetch", "-T", target, "-s", "--color=false", "-o", "json"],
+        extra_env=extra,
+        background_qos=True,
+    )
+    stats = {"target": target, "updated": 0, "ok": 0, "fresh": 0, "err": 0, "errors": []}
+    rows, parse_err = _parse_mani_json(stdout, stderr, rc, f"fetch {target}")
+    if parse_err is not None or rows is None:
+        stats["err"] += 1
+        stats["errors"].append(f"mani({target}): {parse_err}")
+        log(f"done target={target}: FAILED ({parse_err})")
+        return stats
+
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        proj = str(row.get("project") or row.get("Project") or "?")
+        val = _row_output(row)
+        code = int(row.get("exit_code", 0) or 0)
+        if code != 0:
+            stats["err"] += 1
+            stats["errors"].append(f"{proj}: {val or f'exit {code}'}")
+        elif val == "updated":
+            stats["updated"] += 1
+        elif val == "ok":
+            stats["ok"] += 1
+        elif val.startswith("fresh"):
+            stats["fresh"] += 1
+        else:
+            # Unexpected non-error output still counts as ok unless empty/ambiguous
+            stats["ok"] += 1
+
+    log(
+        f"done target={target}: updated={stats['updated']} ok={stats['ok']} "
+        f"fresh={stats['fresh']} err={stats['err']}"
+    )
+    for e in stats["errors"]:
+        log(f"  error: {e}")
+    return stats
+
+
+def notify(title: str, message: str, group: str, subtitle: str = "", execute: str = "", sound: str = "") -> bool:
+    cmd = ["terminal-notifier", "-title", title, "-message", message, "-group", group]
+    if subtitle:
+        cmd += ["-subtitle", subtitle]
+    if execute:
+        cmd += ["-execute", execute]
+    if sound:
+        cmd += ["-sound", sound]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, env=BASE_ENV)
+        if r.returncode != 0:
+            log(f"terminal-notifier failed: rc={r.returncode} {r.stderr.strip()}")
+            return False
+        return True
+    except OSError as e:
+        log(f"terminal-notifier exec error: {e}")
+        return False
+
+
+def remove_notify(group: str):
+    subprocess.run(["terminal-notifier", "-remove", group], capture_output=True, text=True, env=BASE_ENV)
+
+
+def notify_cooldown_passed() -> bool:
+    if not LAST_NOTIFY_FILE.exists():
+        return True
+    age = time.time() - LAST_NOTIFY_FILE.stat().st_mtime
+    return age >= NOTIFY_COOLDOWN_HOURS * 3600
+
+
+def mark_notified():
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    LAST_NOTIFY_FILE.write_text(datetime.now().isoformat() + "\n")
+
+
+def clear_notify_cooldown():
+    try:
+        LAST_NOTIFY_FILE.unlink()
+    except FileNotFoundError:
+        pass
+
+
+def acquire_lock(wait_seconds: int = 0):
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(CACHE_DIR, 0o700)
+    except OSError:
+        pass
+    f = open(LOCK_FILE, "a+")
+    deadline = time.time() + wait_seconds
+    while True:
+        try:
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            break
+        except BlockingIOError:
+            if time.time() >= deadline:
+                f.close()
+                return None
+            time.sleep(1)
+    f.seek(0)
+    f.truncate()
+    f.write(f"{os.getpid()}\n")
+    f.flush()
+    return f
+
+
+def cmd_status(_args):
+    state = ssh_agent_state()
+    print(f"ssh-agent:     {state.upper()}")
+    print(f"mani config:   {MANI_CONFIG}")
+    for tgt, age in (
+        ("daily_https", DAILY_MAX_AGE_HOURS),
+        ("daily_ssh", DAILY_MAX_AGE_HOURS),
+        ("weekly_https", WEEKLY_MAX_AGE_HOURS),
+        ("weekly_ssh", WEEKLY_MAX_AGE_HOURS),
+    ):
+        stale, err = count_stale(tgt, age)
+        if err is not None or stale is None:
+            print(f"stale {tgt:13s} (>{age:3d}h): ERROR ({err})")
+        else:
+            print(f"stale {tgt:13s} (>{age:3d}h): {len(stale)}")
+    if LAST_NOTIFY_FILE.exists():
+        print(f"last notify:   {LAST_NOTIFY_FILE.read_text().strip()}")
+
+
+def cmd_sync(args):
+    lock = acquire_lock(wait_seconds=0)
+    if lock is None:
+        log("another repo-sync instance is already running; exiting.")
+        sys.exit(0)
+    do_daily = args.daily or (not args.daily and not args.weekly)
+    do_weekly = args.weekly or (not args.daily and not args.weekly)
+    do_https = not args.ssh_only
+    do_ssh = not args.https_only
+
+    d_age = None if args.force else DAILY_MAX_AGE_HOURS
+    w_age = None if args.force else WEEKLY_MAX_AGE_HOURS
+
+    results = []
+    if do_https:
+        if do_daily:
+            results.append(run_fetch_target("daily_https", d_age))
+        if do_weekly:
+            results.append(run_fetch_target("weekly_https", w_age))
+
+    if do_ssh:
+        state = ssh_agent_state()
+        if state != "unlocked":
+            log(f"SSH agent state={state}; skipping SSH targets.")
+        else:
+            if do_daily:
+                results.append(run_fetch_target("daily_ssh", d_age))
+            if do_weekly:
+                results.append(run_fetch_target("weekly_ssh", w_age))
+            if sum(r["err"] for r in results) == 0:
+                remove_notify("repo-sync-unlock")
+
+    if any(r["err"] > 0 for r in results):
+        sys.exit(1)
+
+
+def cmd_tick(args):
+    lock = acquire_lock(wait_seconds=0)
+    if lock is None:
+        log("another repo-sync instance is already running; exiting.")
+        return
+    log("tick start")
+
+    # 1. Always sync stale HTTPS mirrors silently
+    for tgt, age in (("daily_https", DAILY_MAX_AGE_HOURS), ("weekly_https", WEEKLY_MAX_AGE_HOURS)):
+        stale, err = count_stale(tgt, age)
+        if err is not None:
+            log(f"skipping {tgt}: stale check failed ({err})")
+        elif stale:
+            run_fetch_target(tgt, age)
+
+    # 2. Check stale SSH repos
+    stale_d, err_d = count_stale("daily_ssh", DAILY_MAX_AGE_HOURS)
+    stale_w, err_w = count_stale("weekly_ssh", WEEKLY_MAX_AGE_HOURS)
+    if err_d is not None or err_w is not None:
+        log(f"tick aborted SSH phase due to stale check error: daily={err_d}, weekly={err_w}")
+        return
+
+    if not stale_d and not stale_w:
+        remove_notify("repo-sync-unlock")
+        log("tick done: all SSH repos fresh")
+        return
+
+    state = ssh_agent_state()
+    if state == "unlocked":
+        results = []
+        if stale_d:
+            results.append(run_fetch_target("daily_ssh", DAILY_MAX_AGE_HOURS))
+        if stale_w:
+            results.append(run_fetch_target("weekly_ssh", WEEKLY_MAX_AGE_HOURS))
+        total_err = sum(r["err"] for r in results)
+        if total_err == 0:
+            remove_notify("repo-sync-unlock")
+            log("tick done: SSH synced silently")
+        else:
+            log(f"tick done: SSH finished with {total_err} error(s)")
+        return
+
+    if state == "dead":
+        log("SSH agent socket unreachable (rc=2); cannot prompt unlock")
+        return
+
+    # Locked + stale -> notify at most once per cooldown window
+    log(f"SSH locked with stale repos: daily={len(stale_d)}, weekly={len(stale_w)}")
+    if args.force_notify or notify_cooldown_passed():
+        parts = []
+        if stale_d:
+            parts.append(f"{len(stale_d)} daily")
+        if stale_w:
+            parts.append(f"{len(stale_w)} weekly")
+        sub = "Устарели: " + ", ".join(parts)
+        exec_cmd = f"{shlex.quote(str(HOME / 'bin/repo-sync'))} unlock-and-sync"
+        if notify(
+            title="Git sync ждёт KeePassXC",
+            subtitle=sub,
+            message="Кликни → открою KeePassXC и дофетчу после разблокировки",
+            group="repo-sync-unlock",
+            execute=exec_cmd,
+        ):
+            mark_notified()
+            log(f"sent unlock notification ({sub})")
+    else:
+        log("notification suppressed by cooldown")
+
+
+def cmd_unlock_and_sync(args):
+    log(f"unlock-and-sync triggered (force={args.force}, daily_only={args.daily_only})")
+
+    # Open KeePassXC immediately before waiting for any background HTTPS lock
+    state = ssh_agent_state()
+    if state == "dead":
+        log("unlock-and-sync aborted: ssh-agent socket dead (rc=2)")
+        notify(
+            title="Git sync: ошибка ssh-agent",
+            message="SSH_AUTH_SOCK недоступен — проверь агент и KeePassXC",
+            group="repo-sync-done",
+        )
+        sys.exit(1)
+
+    if state == "locked":
+        subprocess.run(["open", "-a", "KeePassXC"], env=BASE_ENV)
+        deadline = time.time() + UNLOCK_WAIT_SECONDS
+        while time.time() < deadline:
+            state = ssh_agent_state()
+            if state != "locked":
+                break
+            time.sleep(2)
+
+    if state != "unlocked":
+        log(f"unlock-and-sync stopped: ssh-agent state={state}")
+        clear_notify_cooldown()
+        notify(
+            title="Git sync: тайм-аут",
+            message="KeePassXC не разблокирован за 2 мин — напомню на следующем тике",
+            group="repo-sync-done",
+        )
+        sys.exit(1)
+
+    lock = acquire_lock(wait_seconds=60)
+    if lock is None:
+        log("unlock-and-sync: timed out waiting for running sync lock")
+        notify(
+            title="Git sync уже идёт",
+            message="Фоновый синк ещё работает — дождитесь завершения",
+            group="repo-sync-done",
+        )
+        sys.exit(1)
+
+    remove_notify("repo-sync-unlock")
+    d_age = None if args.force else DAILY_MAX_AGE_HOURS
+    w_age = None if args.force else WEEKLY_MAX_AGE_HOURS
+
+    results = [run_fetch_target("daily_ssh", d_age)]
+    if not args.daily_only:
+        stale_w, err_w = count_stale("weekly_ssh", WEEKLY_MAX_AGE_HOURS)
+        if args.force or (err_w is None and stale_w):
+            results.append(run_fetch_target("weekly_ssh", w_age))
+
+    upd = sum(r["updated"] for r in results)
+    ok = sum(r["ok"] for r in results)
+    fresh = sum(r["fresh"] for r in results)
+    err = sum(r["err"] for r in results)
+    summary = f"updated: {upd}, ok: {ok}" + (f", fresh: {fresh}" if fresh else "") + (f", err: {err}" if err else "")
+    title = "Git sync завершён с ошибками" if err > 0 else "Git sync завершён"
+    notify(title=title, message=summary, group="repo-sync-done")
+    log(f"unlock-and-sync done: {summary}")
+    if err > 0:
+        sys.exit(1)
+
+
+def cmd_test_notify(_args):
+    state = ssh_agent_state()
+    cnt = len(list_target_projects("daily_ssh"))
+    log(f"test-notify triggered (ssh_state={state}, daily_ssh_count={cnt})")
+    exec_cmd = f"{shlex.quote(str(HOME / 'bin/repo-sync'))} unlock-and-sync --force --daily-only"
+    ok = notify(
+        title="Git sync ждёт KeePassXC (E2E тест)",
+        subtitle=f"Тестовый прогон: {cnt} daily_ssh",
+        message="Кликни → открою KeePassXC, дождусь ключа и фетчну daily_ssh",
+        group="repo-sync-unlock",
+        execute=exec_cmd,
+        sound="default",
+    )
+    print(f"Test notification {'sent' if ok else 'FAILED'}! Click the banner to run daily_ssh fetch.")
+
+
+def main():
+    p = argparse.ArgumentParser(prog="repo-sync")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    s_status = sub.add_parser("status")
+    s_status.set_defaults(func=cmd_status)
+
+    s_tick = sub.add_parser("tick")
+    s_tick.add_argument("--force-notify", action="store_true")
+    s_tick.set_defaults(func=cmd_tick)
+
+    s_sync = sub.add_parser("sync")
+    s_sync.add_argument("--force", action="store_true")
+    s_sync.add_argument("--daily", action="store_true")
+    s_sync.add_argument("--weekly", action="store_true")
+    s_sync.add_argument("--https-only", action="store_true")
+    s_sync.add_argument("--ssh-only", action="store_true")
+    s_sync.set_defaults(func=cmd_sync)
+
+    s_un = sub.add_parser("unlock-and-sync")
+    s_un.add_argument("--force", action="store_true")
+    s_un.add_argument("--daily-only", action="store_true")
+    s_un.set_defaults(func=cmd_unlock_and_sync)
+
+    s_test = sub.add_parser("test-notify")
+    s_test.set_defaults(func=cmd_test_notify)
+
+    args = p.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

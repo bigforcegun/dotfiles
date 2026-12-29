@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+"http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Периодический тихий fetch через mani + уведомление при залоченном KeePassXC -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.bigforcegun.repo-sync</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/bigforcegun/bin/repo-sync</string>
+        <string>tick</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/usr/local/bin:/Users/bigforcegun/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+        <key>MANI_CONFIG</key>
+        <string>/Users/bigforcegun/.config/mani/mani.yaml</string>
+    </dict>
+    <!-- каждые 3 часа; пропуски во сне launchd догоняет одним тиком после пробуждения -->
+    <key>StartInterval</key>
+    <integer>10800</integer>
+    <key>RunAtLoad</key>
+    <false/>
+    <key>ProcessType</key>
+    <string>Background</string>
+    <key>LowPriorityIO</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/tmp/com.bigforcegun.repo-sync.out.log</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/com.bigforcegun.repo-sync.err.log</string>
+</dict>
+</plist>

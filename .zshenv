@@ -156,6 +156,7 @@ linux)
 esac
 
 export PATH
+export MANI_CONFIG="$HOME/.config/mani/mani.yaml"
 
 
 # ==== HISTORY: где живёт история ====

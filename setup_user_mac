@@ -118,6 +118,11 @@ link_as ".rulesync-global/.rulesync" ".rulesync"
 # codex-oauth-proxy (dvcrn) — OpenAI-compatible API over ChatGPT Codex OAuth quota
 link "Library/LaunchAgents/com.bigforcegun.codex-oauth-proxy.plist"
 
+## mani & repo-sync (sources.yaml & projects.yaml encrypted via git-crypt)
+
+link ".config/mani"
+link "Library/LaunchAgents/com.bigforcegun.repo-sync.plist"
+
 ## VSCodium (extensions list: Library/Application Support/VSCodium/extensions.txt)
 
 link "Library/Application Support/VSCodium/User/settings.json"
@@ -176,6 +181,8 @@ head "Enable userspace services..."
 launchctl load -w ~/Library/LaunchAgents/ke.bou.dark-mode-notify.plist
 # mcpproxy-go
 launchctl load -w ~/Library/LaunchAgents/com.bigforcegun.mcpproxy.plist
+# repo-sync (batched mani fetch + KeePassXC notify)
+launchctl load -w ~/Library/LaunchAgents/com.bigforcegun.repo-sync.plist
 # endless-library watch
 ELD_ROOT="/Users/bigforcegun/Projects/llm-workspace/endless-library"
 ELD_BIN="$ELD_ROOT/bin/elcli"
