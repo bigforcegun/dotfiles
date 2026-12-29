@@ -3,6 +3,7 @@
   "enable_socket": true,
   "data_dir": "/Users/bigforcegun/.mcpproxy-data",
   "debug_search": false,
+  "tool_discovery_interval": "2h",
   "mcpServers": [
     {
       "quarantined": false,
@@ -910,7 +911,7 @@
   "code_execution_timeout_ms": 120000,
   "code_execution_pool_size": 10,
   "code_execution_max_parallel": 8,
-  "activity_retention_days": 90,
+  "activity_retention_days": 15,
   "activity_max_records": 400000,
   "session_retention_days": 7,
   "activity_max_response_size": 65536,
@@ -960,7 +961,7 @@
   },
   "observability": {
     "usage_cache_ttl": "5s",
-    "usage_persist_interval": "30s",
+    "usage_persist_interval": "10m",
     "metrics": {
       "enabled": false
     },
