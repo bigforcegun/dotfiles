@@ -1,0 +1,2 @@
+.config/mani/sources.yaml filter=git-crypt diff=git-crypt
+.config/mani/projects.yaml filter=git-crypt diff=git-crypt
