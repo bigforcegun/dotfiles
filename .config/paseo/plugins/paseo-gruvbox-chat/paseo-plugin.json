@@ -1,0 +1,8 @@
+{
+  "id": "paseo-gruvbox-chat",
+  "name": "Gruvbox Chat",
+  "description": "VS Code Gruvbox Markdown syntax coloring, domain and file-link badges, Vividly left-gutter rail, and reply hover highlight.",
+  "requirements": {
+    "paseo": ">=0.22.4"
+  }
+}

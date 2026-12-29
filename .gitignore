@@ -51,8 +51,8 @@ vendor/bundle
 .codex/
 .codex/**
 opencode.jsonc
-AGENTS.MD
-CLAUDE.MD
+/AGENTS.MD
+/CLAUDE.MD
 .mcp.json
 .mcp.jsonc
 .curated

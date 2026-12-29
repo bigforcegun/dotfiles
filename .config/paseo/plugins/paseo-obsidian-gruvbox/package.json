@@ -4,8 +4,7 @@
   "version": "0.1.0",
   "description": "Gruvbox for Paseo with the Obsidian gruvbox palette; the Auto theme follows the system light/dark setting",
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "test": "node scripts/test.mjs"
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@getpaseo/plugin": "0.20.3",

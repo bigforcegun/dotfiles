@@ -20,9 +20,9 @@ Commands:
                             Installed vs latest release. Lists releases already applied since
                             the previous version (auto-detected from main.log, or --from) and
                             releases still ahead. --pre includes betas.
-  plugins [<ver>...]        Every configured plugin: status, origin, @getpaseo/* pins, and whether
-                            requirements.paseo admits the daemon, latest stable and each <ver>;
-                            the same for the release `paseo plugin update` would install.
+  plugins [<ver>...]        Every configured plugin: status, origin, MAINTENANCE.md hint, @getpaseo/*
+                            pins, and whether requirements.paseo admits the daemon, latest stable
+                            and each <ver>; the same for the release `paseo plugin update` would install.
   changes <from> <to>       Files changed between two tags in the plugin SDK packages,
                             skills/ and public-docs/.
   vendor-skills             Vendored skill bodies vs upstream skills/ at the daemon's tag.
@@ -230,6 +230,7 @@ plugins() {
     printf 'plugin=%s status=%s kind=%s origin=%s enabled=%s path=%s\n' "$id" "$state" "$kind" "$origin" "$enabled" "$path"
     [[ -d "$path" ]] || { problem "$id: path is missing"; continue; }
     [[ "$enabled" != true || "$state" == running ]] || problem "$id: enabled but $state (paseo plugin logs $id)"
+    [[ -f "$path/MAINTENANCE.md" ]] && printf '  maintenance=%s/MAINTENANCE.md\n' "$path"
     if [[ -f "$path/paseo-plugin.json" ]]; then
       requirement=$(jq -r '.requirements.paseo // empty' "$path/paseo-plugin.json")
       printf '  requires=%s\n' "${requirement:-<0.8.0 (daemon default)}"
