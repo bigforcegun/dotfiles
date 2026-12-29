@@ -1,7 +1,7 @@
 #fpath=($/usr/share/zsh/vendor-completions $fpath)
 #fpath=+$HOME/.zsh/completions)
 
-fpath=(~/.zsh/completions /Users/bigforcegun/Sources/osx-zsh-completions/ $fpath)
+fpath=(~/.zsh/completions /Users/bigforcegun/Sources/tools/osx-zsh-completions/ $fpath)
 
 #path=(/etc/bash_completion.d $fpath)
 #source /etc/bash_completion.d/climate_completion

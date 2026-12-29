@@ -117,7 +117,7 @@
       "command": "/opt/homebrew/bin/uv",
       "args": [
         "--directory",
-        "/Users/bigforcegun/Sources/krita-mcp",
+        "/Users/bigforcegun/Sources/llm/krita-mcp",
         "run",
         "--with",
         "fastmcp",
@@ -626,7 +626,7 @@
         "--refresh-package",
         "tripo-mcp",
         "--from",
-        "/Users/bigforcegun/Sources/tripo-mcp",
+        "/Users/bigforcegun/Sources/llm/tripo-mcp",
         "tripo-mcp"
       ],
       "env": {
