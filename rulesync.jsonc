@@ -1,20 +1,13 @@
 {
   "$schema": "https://github.com/dyoshikawa/rulesync/releases/latest/download/config-schema.json",
-  "targets": [
-    "opencode",
-    "claudecode",
-    "codexcli",
-    "antigravity-cli"
-  ],
-  "features": [
-    "rules",
-    "ignore",
-    "mcp",
-    "commands",
-    "subagents",
-    "skills",
-    "hooks"
-  ],
+  "targets": {
+    "opencode": ["rules", "ignore", "mcp", "commands", "subagents", "skills", "hooks"],
+    "claudecode": ["rules", "ignore", "mcp", "commands", "subagents", "skills", "hooks"],
+    "codexcli": ["rules", "ignore", "mcp", "commands", "subagents", "skills", "hooks"],
+    "antigravity-cli": ["rules", "ignore", "mcp", "commands", "subagents", "skills", "hooks"],
+    // Keep OMP's built-in agents and use the global permission policy.
+    "omp": ["rules", "mcp", "commands", "skills", "hooks"]
+  },
   "outputRoots": [
     "."
   ],

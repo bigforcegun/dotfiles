@@ -15,6 +15,7 @@ env
 # trash
 
 .backups/
+*.bak.*
 *.zwc
 *.tar
 *.tar.*
@@ -41,6 +42,11 @@ vendor/bundle
 .ruby-gemset
 
 # rulesync generated
+
+# Keep the global OMP config linked by setup_user_mac.
+/.omp/**
+!/.omp/agent/
+!/.omp/agent/config.yml
 
 .agents/skills/
 .claude/

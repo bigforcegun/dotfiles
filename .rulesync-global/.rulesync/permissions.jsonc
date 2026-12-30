@@ -1,184 +1,216 @@
 {
-  "$schema": "https://github.com/dyoshikawa/rulesync/releases/latest/download/permissions-schema.json",
+  "$schema": "https://github.com/dyoshikawa/rulesync/releases/download/v59.0.0/permissions-schema.json",
+
+  // ============================================================
+  // Shared permissions
+  // ============================================================
+
   "permission": {
     "bash": {
-      "*": "allow",
-      "*brew install*": "deny",
-      "*brew uninstall*": "deny",
-      "*brew remove*": "deny",
-      "*brew cask install*": "deny",
-      "*brew cask uninstall*": "deny",
-      "*port install*": "deny",
-      "*port uninstall*": "deny",
-      "*mas install*": "deny",
-      "*mas uninstall*": "deny",
-      "*installer *": "deny",
-      "*softwareupdate --install*": "deny",
-      "*pkgutil --forget*": "deny",
-      "*rulesync generate*": "deny",
-      "*rulesync*generate*": "deny"
+      // System package management
+      "brew install *": "deny",
+      "brew reinstall *": "deny",
+      "brew uninstall *": "deny",
+      "brew remove *": "deny",
+      "brew cask install *": "deny",
+      "brew cask uninstall *": "deny",
+
+      "port install *": "deny",
+      "port uninstall *": "deny",
+      "sudo port install *": "deny",
+      "sudo port uninstall *": "deny",
+
+      "mas install *": "deny",
+      "mas uninstall *": "deny",
+
+      "installer *": "deny",
+      "sudo installer *": "deny",
+
+      "softwareupdate --install *": "deny",
+      "softwareupdate -i *": "deny",
+      "sudo softwareupdate --install *": "deny",
+      "sudo softwareupdate -i *": "deny",
+
+      "pkgutil --forget *": "deny",
+      "sudo pkgutil --forget *": "deny",
+
+      // Agent configuration deployment
+      "rulesync generate *": "ask",
+      "npx rulesync generate *": "ask",
+      "make install-agents-configs *": "ask",
+      "make install-agents-global-configs *": "ask",
+      "make update-agents-global-configs *": "ask",
+
+      // Global development packages
+      "npm install -g *": "ask",
+      "bun add -g *": "ask",
+
+      // Git and publishing
+      "git commit *": "ask",
+      "git push *": "ask",
+      "git config *": "ask",
+      "git reset --hard *": "ask",
+      "git clean *": "ask",
+      "gh pr create *": "ask",
+
+      // Agent infrastructure
+      "paseo daemon stop *": "ask",
+      "paseo daemon restart *": "ask"
     },
+
+    "read": {
+      "*": "allow",
+
+      // Project secrets
+      ".env": "deny",
+      ".env.*": "deny",
+      "**/.env": "deny",
+      "**/.env.*": "deny",
+      "*.local.json": "deny",
+      "credentials/**": "deny",
+      "**/credentials/**": "deny",
+
+      // Private keys and cloud credentials
+      "~/.ssh/id_rsa": "deny",
+      "~/.ssh/id_ed25519": "deny",
+      "~/.aws/credentials": "deny",
+
+      // Agent authentication
+      "~/.codex/auth.json": "deny",
+      "~/.claude/.credentials.json": "deny",
+      "~/.gemini/oauth_creds.json": "deny",
+      "~/.gemini/antigravity-cli/antigravity-oauth-token": "deny",
+      "~/.local/share/opencode/auth.json": "deny",
+      "~/.local/share/opencode/*-oauth.db*": "deny",
+      "~/.omp/agent/agent.db*": "deny",
+
+      // Session history and runtime databases
+      "~/.local/share/opencode/opencode.db*": "ask",
+      "~/.claude/projects/**": "ask",
+      "~/.claude/history.jsonl": "ask",
+      "~/.codex/sessions/**": "ask",
+      "~/.codex/archived_sessions/**": "ask",
+      "~/.codex/history.jsonl": "ask",
+      "~/.gemini/antigravity-cli/history.jsonl": "ask",
+      "~/.omp/agent/sessions/**": "ask",
+      "~/.paseo/paseo.db*": "ask"
+    },
+
     "edit": {
       "*": "allow",
-      ".git/**": "deny",
-      ".gitconfig": "deny",
-      ".gitmessage": "deny",
-      ".githooks/**": "deny",
+
+      // Secrets
+      ".env": "deny",
+      "credentials/**": "deny",
+
+      // Git metadata and policies
+      ".git/**": "ask",
+      ".gitconfig": "ask",
+      ".gitconfig-private/**": "ask",
+      ".gitmessage": "ask",
+      ".githooks/**": "ask",
       ".gitignore": "ask",
       ".gitattributes": "ask",
       ".gitmodules": "ask",
-      ".opencode/**": "deny",
-      "~/.config/opencode/**": "deny"
-    },
-    "read": {
-      "*.local.json": "deny",
-      ".env": "deny",
-      "credentials/": "deny"
+
+      // Project-level agent configuration
+      ".opencode/**": "ask",
+      ".config/opencode/**": "ask",
+      "opencode.json": "ask",
+      "opencode.jsonc": "ask",
+      ".claude/**": "ask",
+      ".codex/**": "ask",
+      ".gemini/**": "ask",
+      ".omp/**": "ask",
+      ".paseo/**": "ask",
+      ".mcpproxy/**": "ask",
+
+      // Rulesync sources
+      ".rulesync/**": "ask",
+      ".rulesync-global/**": "ask",
+      "rulesync.jsonc": "ask",
+
+      // Global Git configuration
+      "~/.gitconfig": "ask",
+      "~/.gitconfig-private/**": "ask",
+      "~/.githooks/**": "ask",
+
+      // Global agent configuration
+      "~/.config/opencode/**": "ask",
+      "~/.claude/**": "ask",
+      "~/.codex/**": "ask",
+      "~/.gemini/**": "ask",
+      "~/.omp/agent/**": "ask",
+      "~/.paseo/**": "ask",
+      "~/.mcpproxy/**": "ask",
+      "~/.rulesync/**": "ask",
+
+      // Canonical dotfiles paths behind symlinks
+      "~/.dotfiles/.gitconfig": "ask",
+      "~/.dotfiles/.gitconfig-private/**": "ask",
+      "~/.dotfiles/.githooks/**": "ask",
+      "~/.dotfiles/.config/opencode/**": "ask",
+      "~/.dotfiles/.rulesync-global/**": "ask"
     }
   },
+
+  // ============================================================
+  // OpenCode 2
+  // ============================================================
+
   "opencode": {
     "permission": {
-      "*": "allow",
       "external_directory": "ask",
       "opencode_watch_mcp_event": "ask",
-      // visual-explainer is loaded only by the artificer subagent
+
+      // visual-explainer is loaded only by artificer
       "skill": {
         "*": "allow",
         "visual-explainer": "deny"
-      }
-    }
-  },
-  "codexcli": {
-    "permission": {
-      // Codex execpolicy matches argv prefixes literally (no globs), so the
-      // shared "*brew install*" patterns never fire there. Replaces shared bash.
-      "bash": {
-        "brew install": "deny",
-        "brew reinstall": "deny",
-        "brew uninstall": "deny",
-        "brew remove": "deny",
-        "brew cask install": "deny",
-        "brew cask uninstall": "deny",
-        "port install": "deny",
-        "port uninstall": "deny",
-        "sudo port install": "deny",
-        "sudo port uninstall": "deny",
-        "mas install": "deny",
-        "mas uninstall": "deny",
-        "installer": "deny",
-        "sudo installer": "deny",
-        "softwareupdate --install": "deny",
-        "softwareupdate -i": "deny",
-        "sudo softwareupdate --install": "deny",
-        "sudo softwareupdate -i": "deny",
-        "pkgutil --forget": "deny",
-        "sudo pkgutil --forget": "deny",
-        "rulesync generate": "deny",
-        "npx rulesync generate": "deny"
       },
-      "edit": {
-        "./**": "allow",
-        ".gitconfig": "deny",
-        ".gitmessage": "deny",
-        ".config/opencode/**": "deny",
-        ".githooks/**": "deny",
-        ".opencode/**": "deny",
-        "~/.config/opencode/**": "deny"
-      },
-      "read": {
-        "*.local.json": "deny",
+
+      // OpenCode V2 maps write to the edit action
+      "write": {
+        ".env.*": "deny",
         "**/.env": "deny",
-        "credentials/**": "deny"
+        "**/.env.*": "deny",
+        "*.local.json": "deny",
+        "**/credentials/**": "deny",
+        "~/.local/share/opencode/auth.json": "deny",
+        "~/.local/share/opencode/*-oauth.db*": "deny"
       }
     }
   },
-  "antigravity-cli": {
-    "permission": {
-      // Antigravity matches commands word by word: a leading "*" is unexpressible,
-      // so the shared "*brew install*" denies are skipped and, with them, the
-      // shared "bash: *" allow. Literal first-word prefixes replace shared bash.
-      "bash": {
-        "*": "allow",
-        "brew install": "deny",
-        "brew reinstall": "deny",
-        "brew uninstall": "deny",
-        "brew remove": "deny",
-        "brew cask install": "deny",
-        "brew cask uninstall": "deny",
-        "port install": "deny",
-        "port uninstall": "deny",
-        "sudo port install": "deny",
-        "sudo port uninstall": "deny",
-        "mas install": "deny",
-        "mas uninstall": "deny",
-        "installer": "deny",
-        "sudo installer": "deny",
-        "softwareupdate --install": "deny",
-        "softwareupdate -i": "deny",
-        "sudo softwareupdate --install": "deny",
-        "sudo softwareupdate -i": "deny",
-        "pkgutil --forget": "deny",
-        "sudo pkgutil --forget": "deny",
-        "rulesync generate": "deny",
-        "npx rulesync generate": "deny"
-      },
-      "read": {
-        ".env": "deny",
-        "credentials/": "deny",
-        "~/.zshenv": "allow",
-        "~/.dotfiles/.zshenv": "allow",
-        "~/.rvm/**": "allow",
-        "~/.gitconfig-private/**": "allow",
-        "~/.dotfiles/.gitconfig-private/**": "allow",
-        "~/.githooks/**": "allow",
-        "~/.dotfiles/.githooks/**": "allow",
-        "~/.gitignore-global": "allow",
-        "~/.dotfiles/.gitignore-global": "allow",
-        "~/.config/ripgrep/config": "allow",
-        "~/.dotfiles/.config/ripgrep/config": "allow"
-      }
-    }
-  },
+
+  // ============================================================
+  // Claude Code
+  // ============================================================
+
   "claudecode": {
     "permission": {
-      "read": {
-        "*": "allow",
-        "*.local.json": "deny",
-        ".env": "deny",
-        "credentials/": "deny"
-      },
-      "write": {
-        "*": "allow"
-      },
-      "webfetch": {
-        "*": "allow"
-      },
-      "websearch": {
-        "*": "allow"
-      },
-      "grep": {
-        "*": "allow"
-      },
-      "glob": {
-        "*": "allow"
-      },
-      "notebookedit": {
-        "*": "allow"
-      },
-      "agent": {
-        "*": "allow"
-      }
+      "write": { "*": "allow" },
+      "webfetch": { "*": "allow" },
+      "websearch": { "*": "allow" },
+      "grep": { "*": "allow" },
+      "glob": { "*": "allow" },
+      "notebookedit": { "*": "allow" },
+      "agent": { "*": "allow" }
     },
+
     "permissions": {
       "defaultMode": "auto"
     },
+
     "env": {
       "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
     },
+
     "disableClaudeAiConnectors": true,
+
     "enabledPlugins": {
       "cowork-plugin-management@synced": false
     },
+
     "skillOverrides": {
       "anthropic-skills:docs": "off",
       "anthropic-skills:google-workspace": "off",
@@ -193,6 +225,203 @@
       "anthropic-skills:skill-creator": "user-invocable-only",
       "anthropic-skills:docx": "user-invocable-only",
       "anthropic-skills:pptx": "user-invocable-only"
+    }
+  },
+
+  // ============================================================
+  // Codex CLI
+  // ============================================================
+
+  "codexcli": {
+    "base_permission_profile": ":workspace",
+    "approval_policy": "on-request",
+    "git_write_rules": true,
+
+    "permission": {
+      // Codex has no interactive filesystem read approval.
+      // Do not inherit session-history ask rules as hard denies.
+      "read": {
+        "**/.env": "deny",
+        "**/.env.*": "deny",
+        "**/*.local.json": "deny",
+        "**/credentials/**": "deny",
+
+        "~/.ssh/id_rsa": "deny",
+        "~/.ssh/id_ed25519": "deny",
+        "~/.aws/credentials": "deny",
+
+        "~/.codex/auth.json": "deny",
+        "~/.claude/.credentials.json": "deny",
+        "~/.gemini/oauth_creds.json": "deny",
+        "~/.gemini/antigravity-cli/antigravity-oauth-token": "deny",
+        "~/.local/share/opencode/auth.json": "deny",
+        "~/.local/share/opencode/*-oauth.db*": "deny",
+        "~/.omp/agent/agent.db*": "deny"
+      },
+
+      // Write-side ask translates to read-only access.
+      "edit": {
+        "./**": "allow",
+
+        // Keep ordinary Git writes functional
+        ".git/config": "ask",
+        ".git/config.worktree": "ask",
+        ".git/hooks/**": "ask",
+
+        ".gitconfig": "ask",
+        ".gitconfig-private/**": "ask",
+        ".gitmessage": "ask",
+        ".githooks/**": "ask",
+        ".gitignore": "ask",
+        ".gitattributes": "ask",
+        ".gitmodules": "ask",
+
+        ".opencode/**": "ask",
+        ".config/opencode/**": "ask",
+        "opencode.json": "ask",
+        "opencode.jsonc": "ask",
+        ".claude/**": "ask",
+        ".codex/**": "ask",
+        ".gemini/**": "ask",
+        ".omp/**": "ask",
+        ".paseo/**": "ask",
+        ".mcpproxy/**": "ask",
+
+        ".rulesync/**": "ask",
+        ".rulesync-global/**": "ask",
+        "rulesync.jsonc": "ask",
+
+        "~/.config/opencode/**": "ask"
+      }
+    }
+  },
+
+  // ============================================================
+  // Antigravity CLI
+  // ============================================================
+
+  "antigravity-cli": {
+    "permission": {
+      // Antigravity accepts literal paths and directories,
+      // not arbitrary filesystem globs.
+      "read": {
+        ".env": "deny",
+        "credentials/**": "deny",
+
+        "~/.ssh/id_rsa": "deny",
+        "~/.ssh/id_ed25519": "deny",
+        "~/.aws/credentials": "deny",
+
+        "~/.codex/auth.json": "deny",
+        "~/.claude/.credentials.json": "deny",
+        "~/.gemini/oauth_creds.json": "deny",
+        "~/.gemini/antigravity-cli/antigravity-oauth-token": "deny",
+        "~/.local/share/opencode/auth.json": "deny",
+        "~/.local/share/opencode/opencode-luna-oauth.db": "deny",
+        "~/.omp/agent/agent.db": "deny",
+
+        // Session history
+        "~/.local/share/opencode/opencode.db": "ask",
+        "~/.claude/projects/**": "ask",
+        "~/.claude/history.jsonl": "ask",
+        "~/.codex/sessions/**": "ask",
+        "~/.codex/archived_sessions/**": "ask",
+        "~/.codex/history.jsonl": "ask",
+        "~/.gemini/antigravity-cli/history.jsonl": "ask",
+        "~/.omp/agent/sessions/**": "ask",
+        "~/.paseo/paseo.db": "ask",
+
+        // Existing environment and dotfiles exceptions
+        "~/.zshenv": "allow",
+        "~/.dotfiles/.zshenv": "allow",
+        "~/.rvm/**": "allow",
+        "~/.gitconfig-private/**": "allow",
+        "~/.dotfiles/.gitconfig-private/**": "allow",
+        "~/.githooks/**": "allow",
+        "~/.dotfiles/.githooks/**": "allow",
+        "~/.gitignore-global": "allow",
+        "~/.dotfiles/.gitignore-global": "allow",
+        "~/.config/ripgrep/config": "allow",
+        "~/.dotfiles/.config/ripgrep/config": "allow"
+      }
+    }
+  },
+
+  // ============================================================
+  // Oh My Pi
+  // ============================================================
+
+  "omp": {
+    "approvalMode": "write",
+
+    // These folders prompt even in yolo mode. Headless agents cannot
+    // answer prompts. Shell checks use the working directory only.
+    "restrictedFolders": [
+      "~/.ssh",
+      "~/.gnupg",
+      "~/.aws",
+      "~/.codex/sessions",
+      "~/.codex/archived_sessions",
+      "~/.claude/projects",
+      "~/.omp/agent/sessions"
+    ],
+
+    "permission": {
+      // Replace shared path rules: OMP would collapse them into
+      // tool-wide denies. This does NOT protect individual secrets.
+      "read": {},
+      "edit": {},
+
+      // Replaces shared bash rules. Rulesync keeps the tool fallback
+      // at prompt when any ask exists. The final allow covers simple
+      // commands only, after deny and prompt patterns.
+      "bash": {
+        "brew install*": "deny",
+        "brew reinstall*": "deny",
+        "brew uninstall*": "deny",
+        "brew remove*": "deny",
+        "brew cask install*": "deny",
+        "brew cask uninstall*": "deny",
+
+        "port install*": "deny",
+        "port uninstall*": "deny",
+        "sudo port install*": "deny",
+        "sudo port uninstall*": "deny",
+
+        "mas install*": "deny",
+        "mas uninstall*": "deny",
+
+        "installer *": "deny",
+        "sudo installer *": "deny",
+
+        "softwareupdate --install*": "deny",
+        "softwareupdate -i*": "deny",
+        "sudo softwareupdate --install*": "deny",
+        "sudo softwareupdate -i*": "deny",
+
+        "pkgutil --forget*": "deny",
+        "sudo pkgutil --forget*": "deny",
+
+        "rulesync generate*": "ask",
+        "npx rulesync generate*": "ask",
+        "make install-agents-configs*": "ask",
+        "make install-agents-global-configs*": "ask",
+        "make update-agents-global-configs*": "ask",
+        "npm install -g*": "ask",
+        "bun add -g*": "ask",
+        "git commit*": "ask",
+        "git push*": "ask",
+        "git config*": "ask",
+        "git reset --hard*": "ask",
+        "git clean*": "ask",
+        "gh pr create*": "ask",
+        "paseo daemon stop*": "ask",
+        "paseo daemon restart*": "ask",
+        "sudo *": "ask",
+        "rm *": "ask",
+
+        "*": "allow"
+      }
     }
   }
 }

@@ -1,22 +1,15 @@
 {
   "$schema": "https://github.com/dyoshikawa/rulesync/releases/latest/download/config-schema.json",
-  "targets": [
-    "opencode",
-    "claudecode",
-    "codexcli",
+  "targets": {
+    "opencode": ["rules", "mcp", "commands", "subagents", "skills", "hooks", "permissions"],
+    "claudecode": ["rules", "mcp", "commands", "subagents", "skills", "hooks", "permissions"],
+    "codexcli": ["rules", "mcp", "commands", "subagents", "skills", "hooks", "permissions"],
     // Google Antigravity CLI (agy): ~/.gemini/GEMINI.md + ~/.gemini/config/,
     // ~/.gemini/antigravity-cli/{skills,global_workflows,settings.json}
-    "antigravity-cli"
-  ],
-  "features": [
-    "rules",
-    "mcp",
-    "commands",
-    "subagents",
-    "skills",
-    "hooks",
-    "permissions"
-  ],
+    "antigravity-cli": ["rules", "mcp", "commands", "subagents", "skills", "hooks", "permissions"],
+    // OMP keeps its built-in agents. Model roles live in the linked config.yml.
+    "omp": ["rules", "mcp", "commands", "skills", "hooks", "permissions"]
+  },
   "outputRoots": [
     "."
   ],

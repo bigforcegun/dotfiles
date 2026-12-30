@@ -151,103 +151,353 @@
   "permissions": [
     {
       "action": "shell",
+      "resource": "brew install *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "brew reinstall *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "brew uninstall *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "brew remove *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "brew cask install *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "brew cask uninstall *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "port install *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "port uninstall *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "sudo port install *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "sudo port uninstall *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "mas install *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "mas uninstall *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "installer *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "sudo installer *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "softwareupdate --install *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "softwareupdate -i *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "sudo softwareupdate --install *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "sudo softwareupdate -i *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "pkgutil --forget *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "sudo pkgutil --forget *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rulesync generate *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "npx rulesync generate *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "make install-agents-configs *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "make install-agents-global-configs *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "make update-agents-global-configs *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "npm install -g *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "bun add -g *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git commit *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git push *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git config *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git reset --hard *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git clean *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "gh pr create *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "paseo daemon stop *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "paseo daemon restart *",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
       "resource": "*",
       "effect": "allow"
     },
     {
-      "action": "shell",
-      "resource": "*brew install*",
+      "action": "read",
+      "resource": ".env",
       "effect": "deny"
     },
     {
-      "action": "shell",
-      "resource": "*brew uninstall*",
+      "action": "read",
+      "resource": ".env.*",
       "effect": "deny"
     },
     {
-      "action": "shell",
-      "resource": "*brew remove*",
+      "action": "read",
+      "resource": "credentials/**",
       "effect": "deny"
     },
     {
-      "action": "shell",
-      "resource": "*brew cask install*",
+      "action": "read",
+      "resource": "~/.ssh/id_rsa",
       "effect": "deny"
     },
     {
-      "action": "shell",
-      "resource": "*brew cask uninstall*",
+      "action": "read",
+      "resource": "~/.ssh/id_ed25519",
       "effect": "deny"
     },
     {
-      "action": "shell",
-      "resource": "*port install*",
+      "action": "read",
+      "resource": "~/.aws/credentials",
       "effect": "deny"
     },
     {
-      "action": "shell",
-      "resource": "*port uninstall*",
+      "action": "read",
+      "resource": "~/.codex/auth.json",
       "effect": "deny"
     },
     {
-      "action": "shell",
-      "resource": "*mas install*",
+      "action": "read",
+      "resource": "~/.claude/.credentials.json",
       "effect": "deny"
     },
     {
-      "action": "shell",
-      "resource": "*mas uninstall*",
+      "action": "read",
+      "resource": "~/.gemini/oauth_creds.json",
       "effect": "deny"
     },
     {
-      "action": "shell",
-      "resource": "*installer *",
+      "action": "read",
+      "resource": "~/.gemini/antigravity-cli/antigravity-oauth-token",
       "effect": "deny"
     },
     {
-      "action": "shell",
-      "resource": "*softwareupdate --install*",
+      "action": "read",
+      "resource": "~/.local/share/opencode/auth.json",
       "effect": "deny"
     },
     {
-      "action": "shell",
-      "resource": "*pkgutil --forget*",
+      "action": "read",
+      "resource": "~/.omp/agent/agent.db*",
       "effect": "deny"
     },
     {
-      "action": "shell",
-      "resource": "*rulesync generate*",
+      "action": "read",
+      "resource": "~/.local/share/opencode/opencode.db*",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "~/.claude/projects/**",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "~/.claude/history.jsonl",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "~/.codex/sessions/**",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "~/.codex/archived_sessions/**",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "~/.codex/history.jsonl",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "~/.gemini/antigravity-cli/history.jsonl",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "~/.omp/agent/sessions/**",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "~/.paseo/paseo.db*",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "**/.env",
       "effect": "deny"
     },
     {
-      "action": "shell",
-      "resource": "*rulesync*generate*",
+      "action": "read",
+      "resource": "**/.env.*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*.local.json",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "**/credentials/**",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "~/.local/share/opencode/*-oauth.db*",
       "effect": "deny"
     },
     {
       "action": "edit",
       "resource": "*",
       "effect": "allow"
+    },
+    {
+      "action": "edit",
+      "resource": ".env",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "credentials/**",
+      "effect": "deny"
     },
     {
       "action": "edit",
       "resource": ".git/**",
-      "effect": "deny"
+      "effect": "ask"
     },
     {
       "action": "edit",
       "resource": ".gitconfig",
-      "effect": "deny"
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".gitconfig-private/**",
+      "effect": "ask"
     },
     {
       "action": "edit",
       "resource": ".gitmessage",
-      "effect": "deny"
+      "effect": "ask"
     },
     {
       "action": "edit",
       "resource": ".githooks/**",
-      "effect": "deny"
+      "effect": "ask"
     },
     {
       "action": "edit",
@@ -267,32 +517,147 @@
     {
       "action": "edit",
       "resource": ".opencode/**",
-      "effect": "deny"
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".config/opencode/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "opencode.json",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "opencode.jsonc",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".claude/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".codex/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".gemini/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".omp/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".paseo/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".mcpproxy/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".rulesync/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".rulesync-global/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "rulesync.jsonc",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "~/.gitconfig",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "~/.gitconfig-private/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "~/.githooks/**",
+      "effect": "ask"
     },
     {
       "action": "edit",
       "resource": "~/.config/opencode/**",
-      "effect": "deny"
+      "effect": "ask"
     },
     {
-      "action": "read",
-      "resource": "*.local.json",
-      "effect": "deny"
+      "action": "edit",
+      "resource": "~/.claude/**",
+      "effect": "ask"
     },
     {
-      "action": "read",
-      "resource": ".env",
-      "effect": "deny"
+      "action": "edit",
+      "resource": "~/.codex/**",
+      "effect": "ask"
     },
     {
-      "action": "read",
-      "resource": "credentials/",
-      "effect": "deny"
+      "action": "edit",
+      "resource": "~/.gemini/**",
+      "effect": "ask"
     },
     {
-      "action": "*",
-      "resource": "*",
-      "effect": "allow"
+      "action": "edit",
+      "resource": "~/.omp/agent/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "~/.paseo/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "~/.mcpproxy/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "~/.rulesync/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "~/.dotfiles/.gitconfig",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "~/.dotfiles/.gitconfig-private/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "~/.dotfiles/.githooks/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "~/.dotfiles/.config/opencode/**",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "~/.dotfiles/.rulesync-global/**",
+      "effect": "ask"
     },
     {
       "action": "external_directory",
@@ -312,6 +677,41 @@
     {
       "action": "skill",
       "resource": "visual-explainer",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": ".env.*",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "**/.env",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "**/.env.*",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*.local.json",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "**/credentials/**",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "~/.local/share/opencode/auth.json",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "~/.local/share/opencode/*-oauth.db*",
       "effect": "deny"
     }
   ]

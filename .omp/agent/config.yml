@@ -1,0 +1,96 @@
+modelRoles:
+  default: openai-codex/gpt-6.3-astra:medium
+  smol: openai-codex/gpt-6-luna:low
+  slow: openai-codex/gpt-6.3-astra:high
+  task: openai-codex/gpt-6.2-sol:medium
+  plan: '@slow'
+tools:
+  approvalMode: write
+  restrictedFolders:
+    - ~/.ssh
+    - ~/.gnupg
+    - ~/.aws
+    - ~/.codex/sessions
+    - ~/.codex/archived_sessions
+    - ~/.claude/projects
+    - ~/.omp/agent/sessions
+  approval:
+    bash: prompt
+bash:
+  patterns:
+    - match: brew install*
+      approval: deny
+    - match: brew reinstall*
+      approval: deny
+    - match: brew uninstall*
+      approval: deny
+    - match: brew remove*
+      approval: deny
+    - match: brew cask install*
+      approval: deny
+    - match: brew cask uninstall*
+      approval: deny
+    - match: port install*
+      approval: deny
+    - match: port uninstall*
+      approval: deny
+    - match: sudo port install*
+      approval: deny
+    - match: sudo port uninstall*
+      approval: deny
+    - match: mas install*
+      approval: deny
+    - match: mas uninstall*
+      approval: deny
+    - match: installer *
+      approval: deny
+    - match: sudo installer *
+      approval: deny
+    - match: softwareupdate --install*
+      approval: deny
+    - match: softwareupdate -i*
+      approval: deny
+    - match: sudo softwareupdate --install*
+      approval: deny
+    - match: sudo softwareupdate -i*
+      approval: deny
+    - match: pkgutil --forget*
+      approval: deny
+    - match: sudo pkgutil --forget*
+      approval: deny
+    - match: rulesync generate*
+      approval: prompt
+    - match: npx rulesync generate*
+      approval: prompt
+    - match: make install-agents-configs*
+      approval: prompt
+    - match: make install-agents-global-configs*
+      approval: prompt
+    - match: make update-agents-global-configs*
+      approval: prompt
+    - match: npm install -g*
+      approval: prompt
+    - match: bun add -g*
+      approval: prompt
+    - match: git commit*
+      approval: prompt
+    - match: git push*
+      approval: prompt
+    - match: git config*
+      approval: prompt
+    - match: git reset --hard*
+      approval: prompt
+    - match: git clean*
+      approval: prompt
+    - match: gh pr create*
+      approval: prompt
+    - match: paseo daemon stop*
+      approval: prompt
+    - match: paseo daemon restart*
+      approval: prompt
+    - match: sudo *
+      approval: prompt
+    - match: rm *
+      approval: prompt
+    - match: '*'
+      approval: allow

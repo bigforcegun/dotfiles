@@ -107,6 +107,9 @@ link "Library/LaunchAgents/com.bigforcegun.paseo-electron-flags.plist"
 
 #link "Library/LaunchAgents/com.bigforcegun.endless-library-watch.plist"
 
+## Oh My Pi: link settings only; auth and sessions stay in the agent directory.
+link ".omp/agent/config.yml"
+
 ## rulesync
 
 link ".config/rulesync/contexts"
