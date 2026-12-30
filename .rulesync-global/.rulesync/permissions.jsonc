@@ -207,8 +207,18 @@
 
     "disableClaudeAiConnectors": true,
 
+    "extraKnownMarketplaces": {
+      "dotfiles": {
+        "source": {
+          "source": "directory",
+          "path": "/Users/bigforcegun/.dotfiles/agents/claude-plugins"
+        }
+      }
+    },
+
     "enabledPlugins": {
-      "cowork-plugin-management@synced": false
+      "cowork-plugin-management@synced": false,
+      "lsp@dotfiles": true
     },
 
     "skillOverrides": {

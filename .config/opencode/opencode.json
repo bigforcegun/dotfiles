@@ -146,8 +146,24 @@
     "@slkiser/opencode-quota@6.7.1",
     "@ramtinj95/opencode-tokenscope@2.1.0",
     "opencode-skill-creator@0.3.11",
-    "opencode-rules@2.0.0"
+    "opencode-rules@2.0.0",
+    "opencode-lsp-reborn@0.2.1"
   ],
+  "lsp": {
+    "gopls": {
+      "command": ["lsp-go"]
+    },
+    "gdscript": {
+      "command": ["lsp-gdscript"],
+      "extensions": [".gd"]
+    },
+    "typescript": {
+      "command": ["tsc", "--lsp", "--stdio"]
+    },
+    "bash": {
+      "extensions": [".sh", ".bash"]
+    }
+  },
   "permissions": [
     {
       "action": "shell",

@@ -1,0 +1,27 @@
+{
+  "servers": {
+    "gopls": {
+      "command": "lsp-go",
+      "args": []
+    },
+    "gdscript": {
+      "command": "lsp-gdscript",
+      "fileTypes": [".gd"],
+      "languageId": "gdscript",
+      "rootMarkers": ["project.godot"],
+      "warmupTimeoutMs": 180000
+    },
+    "typescript-native": {
+      "fileTypes": [".ts", ".mts", ".cts", ".tsx", ".js", ".mjs", ".cjs", ".jsx"]
+    },
+    "typescript-language-server": {
+      "disabled": true
+    },
+    "ruby-lsp": {
+      "fileTypes": [".rb", ".rake", ".gemspec", ".ru", ".erb"]
+    },
+    "bashls": {
+      "fileTypes": [".sh", ".bash"]
+    }
+  }
+}

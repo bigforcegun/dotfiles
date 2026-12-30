@@ -5,7 +5,7 @@
       "extensions": [".md", ".markdown"]
     },
     "gdscript": {
-      "command": ["godot-lsp"],
+      "command": ["lsp-gdscript"],
       "extensions": [".gd"]
     },
     "typescript": {

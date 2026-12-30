@@ -109,6 +109,7 @@ link "Library/LaunchAgents/com.bigforcegun.paseo-electron-flags.plist"
 
 ## Oh My Pi: link settings only; auth and sessions stay in the agent directory.
 link ".omp/agent/config.yml"
+link ".omp/agent/lsp.json"
 
 ## rulesync
 

@@ -1,0 +1,13 @@
+{
+  "name": "dotfiles",
+  "owner": {
+    "name": "bigforcegun"
+  },
+  "plugins": [
+    {
+      "name": "lsp",
+      "source": "./lsp",
+      "description": "Language servers through shared-daemon wrappers from ~/bin"
+    }
+  ]
+}

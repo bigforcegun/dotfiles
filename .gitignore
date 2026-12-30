@@ -47,6 +47,7 @@ vendor/bundle
 /.omp/**
 !/.omp/agent/
 !/.omp/agent/config.yml
+!/.omp/agent/lsp.json
 
 .agents/skills/
 .claude/

@@ -4,6 +4,10 @@ modelRoles:
   slow: openai-codex/gpt-6.3-astra:high
   task: openai-codex/gpt-6.2-sol:medium
   plan: '@slow'
+lsp:
+  diagnosticsOnEdit: true
+task:
+  enableLsp: true
 tools:
   approvalMode: write
   restrictedFolders:

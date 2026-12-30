@@ -1,0 +1,5 @@
+{
+  "name": "lsp",
+  "description": "Language servers through shared-daemon wrappers from ~/bin",
+  "version": "0.1.0"
+}
