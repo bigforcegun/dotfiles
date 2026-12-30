@@ -2,9 +2,11 @@
 name: paseo-maintenance
 description: >-
   Maintenance runbook for Paseo Desktop in this dotfiles workspace: the app,
-  its daemon and bundled CLI, installed and in-development plugins, vendored
-  Paseo skills and paseo-wf-* workflow skills, and agent hook wiring. Use whenever the user
+  its daemon and bundled CLI, installed and in-development plugins, agent
+  profiles (naming, tags in notes, models), vendored Paseo skills and
+  paseo-wf-* workflow skills, and agent hook wiring. Use whenever the user
   wants to assess, update, validate, or repair Paseo or anything built on it,
+  or to add, rename, retag, or edit Paseo agent profiles («пасео профили»),
   even without naming this skill. Do not use for operating agents or
   workspaces (paseo skill) or product questions (paseo-help).
 targets:
@@ -22,6 +24,7 @@ disable-model-invocation: false
 - **Плагины** — `paseo plugin ls --json`. Два сорта:
   - `managed`: npm/git-установки под `~/.paseo/plugins/`, обновляются через `paseo plugin update`;
   - `dev`: `source: directory`, указывают на рабочую копию плагина (репо dotfiles или worktree, где идёт разработка). Путь — это осознанный выбор пользователя: обновление Paseo может прийти посреди разработки плагина. Проверяй плагин там, где он лежит; не переноси и не переписывай путь.
+- **Профили агентов** — `daemon.agentProfiles` в `~/.paseo/config.json`. Перед любой правкой прочитай `.config/paseo/profiles/PROFILES.md`: схема имён, словарь тегов, порядок изменения.
 - **Скилы и команды** — три независимых трека, см. ниже.
 - **Хуки агентов**: `.rulesync-global/.rulesync/hooks.json` (вызовы `paseo hooks <agent> <event>`) и `.config/opencode/plugins/paseo-terminal-activity.js`.
 

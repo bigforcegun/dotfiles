@@ -1,0 +1,13 @@
+{
+  "scripts": {
+    "install-agents-global-configs": {
+      "command": "make install-agents-global-configs"
+    },
+    "install-agents-configs": {
+      "command": "make install-agents-configs"
+    },
+    "update-agents-global-configs": {
+      "command": "make update-agents-global-configs"
+    }
+  }
+}
