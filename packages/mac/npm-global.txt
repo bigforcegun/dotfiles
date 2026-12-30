@@ -6,3 +6,4 @@ yaml-language-server
 vscode-langservers-extracted
 @biomejs/biome
 godot-lsp-stdio-bridge
+pyright

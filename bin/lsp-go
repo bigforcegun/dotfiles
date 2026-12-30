@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec gopls -remote=auto -remote.listen.timeout="${LSP_GO_IDLE:-30m}" "$@"

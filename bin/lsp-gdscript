@@ -1,0 +1,299 @@
+#!/usr/bin/env python3
+"""Stdio GDScript LSP for the Godot project around cwd: one headless editor per project root, shared by every client."""
+
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+from urllib.parse import urlparse
+
+STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "lsp-gdscript"
+IDLE = float(os.environ.get("LSP_GDSCRIPT_IDLE", 600))
+START_TIMEOUT = float(os.environ.get("LSP_GDSCRIPT_START_TIMEOUT", 180))
+PORT_BASE, PORT_SPAN, DAP_OFFSET = 6100, 800, 1000
+GODOT_CANDIDATES = (
+    "/Applications/Godot.app/Contents/MacOS/Godot",
+    "/Applications/Godot_mono.app/Contents/MacOS/Godot",
+)
+
+
+def fail(message):
+    print(f"lsp-gdscript: {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+def project_root(start):
+    path = Path(start).resolve()
+    for candidate in (path, *path.parents):
+        if (candidate / "project.godot").is_file():
+            return candidate
+    fail(f"no project.godot at or above {path}")
+
+
+def state_dir(root):
+    return STATE / hashlib.sha1(str(root).encode()).hexdigest()[:12]
+
+
+def godot_bin():
+    found = os.environ.get("GODOT_BIN") or shutil.which("godot") or next(filter(os.path.exists, GODOT_CANDIDATES), None)
+    return found or fail("Godot not found; set GODOT_BIN")
+
+
+def read_int(path):
+    try:
+        return int(path.read_text().strip())
+    except (OSError, ValueError):
+        return None
+
+
+def alive(pid):
+    if not pid:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def listening(port):
+    with socket.socket() as probe:
+        probe.settimeout(0.5)
+        return probe.connect_ex(("127.0.0.1", port)) == 0
+
+
+def live_clients(state):
+    count = 0
+    for entry in (state / "clients").glob("*"):
+        if entry.name.isdigit() and alive(int(entry.name)):
+            count += 1
+        else:
+            entry.unlink(missing_ok=True)
+    return count
+
+
+def free_port(root):
+    offset = int(hashlib.sha1(str(root).encode()).hexdigest(), 16) % PORT_SPAN
+    taken = {read_int(port_file) for port_file in STATE.glob("*/port")}
+    for step in range(PORT_SPAN):
+        port = PORT_BASE + (offset + step) % PORT_SPAN
+        if port not in taken and not listening(port) and not listening(port + DAP_OFFSET):
+            return port
+    fail("no free port")
+
+
+def supervise(root, port):
+    state = state_dir(root)
+    editor = subprocess.Popen(
+        [godot_bin(), "--headless", "--editor", "--path", str(root),
+         "--lsp-port", str(port), "--dap-port", str(port + DAP_OFFSET)],
+        stdin=subprocess.DEVNULL,
+    )
+    (state / "godot.pid").write_text(str(editor.pid))
+
+    def shutdown(*_):
+        editor.terminate()
+        try:
+            editor.wait(10)
+        except subprocess.TimeoutExpired:
+            editor.kill()
+        if read_int(state / "pid") == os.getpid():
+            for name in ("pid", "port", "godot.pid"):
+                (state / name).unlink(missing_ok=True)
+        sys.exit(0)
+
+    signal.signal(signal.SIGTERM, shutdown)
+    signal.signal(signal.SIGINT, shutdown)
+    idle_since = None
+    while editor.poll() is None:
+        time.sleep(min(15, max(1, IDLE / 4)))
+        if live_clients(state):
+            idle_since = None
+        elif idle_since is None:
+            idle_since = time.monotonic()
+        elif time.monotonic() - idle_since >= IDLE:
+            break
+    shutdown()
+
+
+def ensure_editor(root):
+    state = state_dir(root)
+    (state / "clients").mkdir(parents=True, exist_ok=True)
+    with open(STATE / "lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        (state / "clients" / str(os.getpid())).touch()
+        port = read_int(state / "port")
+        if not (port and alive(read_int(state / "pid"))):
+            port = free_port(root)
+            with open(state / "godot.log", "w") as log:
+                supervisor = subprocess.Popen(
+                    [sys.executable, os.path.realpath(__file__), "--supervise", str(root), str(port)],
+                    stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True,
+                )
+            (state / "root").write_text(str(root))
+            (state / "port").write_text(str(port))
+            (state / "pid").write_text(str(supervisor.pid))
+    deadline = time.monotonic() + START_TIMEOUT
+    while not listening(port):
+        if not alive(read_int(state / "pid")) or time.monotonic() > deadline:
+            (state / "clients" / str(os.getpid())).unlink(missing_ok=True)
+            fail(f"editor for {root} did not open port {port}; see {state / 'godot.log'}")
+        time.sleep(0.5)
+    return port
+
+
+def status():
+    for state in sorted(STATE.glob("*/root")):
+        state = state.parent
+        pid, editor = read_int(state / "pid"), read_int(state / "godot.pid")
+        rss = ""
+        if alive(editor):
+            out = subprocess.run(["ps", "-o", "rss=", "-p", str(editor)], capture_output=True, text=True).stdout.strip()
+            rss = f"{int(out) // 1024} MB" if out else ""
+        print("\t".join([
+            "up" if alive(pid) else "down",
+            f"port={read_int(state / 'port') or '-'}",
+            f"clients={live_clients(state)}",
+            rss or "-",
+            (state / "root").read_text(),
+        ]))
+
+
+def stop(roots):
+    for state in ([state_dir(root) for root in roots] or [path.parent for path in STATE.glob("*/root")]):
+        pid = read_int(state / "pid")
+        if alive(pid):
+            os.kill(pid, signal.SIGTERM)
+
+
+OUTPUT_LOCK = threading.Lock()
+
+
+def frame(body):
+    return f"Content-Length: {len(body)}\r\n\r\n".encode("ascii") + body
+
+
+def write_output(data):
+    with OUTPUT_LOCK:
+        sys.stdout.buffer.write(data)
+        sys.stdout.buffer.flush()
+
+
+def read_messages(connection):
+    buffer = b""
+    while True:
+        head, separator, rest = buffer.partition(b"\r\n\r\n")
+        if separator:
+            length = None
+            for line in head.split(b"\r\n"):
+                name, _, value = line.decode("ascii").partition(":")
+                if name.strip().lower() == "content-length":
+                    length = int(value)
+            if length is None or length < 0:
+                raise ValueError("bad Content-Length from Godot")
+            if len(rest) >= length:
+                yield head + separator + rest[:length]
+                buffer = rest[length:]
+                continue
+        data = connection.recv(65536)
+        if not data:
+            return
+        buffer += data
+
+
+def forward_requests(connection, errors):
+    try:
+        while True:
+            headers = {}
+            while True:
+                line = sys.stdin.buffer.readline()
+                if not line:
+                    return
+                if line in (b"\r\n", b"\n"):
+                    break
+                name, value = line.decode("ascii").split(":", 1)
+                headers[name.lower()] = value.strip()
+            length = int(headers["content-length"])
+            if length < 0:
+                raise ValueError("negative Content-Length")
+            body = sys.stdin.buffer.read(length)
+            if len(body) != length:
+                raise ValueError("incomplete LSP message")
+            message = json.loads(body)
+            method = message.get("method")
+            if method == "shutdown":
+                reply = {"jsonrpc": "2.0", "id": message.get("id"), "result": None}
+                write_output(frame(json.dumps(reply).encode("utf-8")))
+                continue
+            if method == "exit":
+                return
+            if method == "textDocument/didOpen":
+                document = message["params"]["textDocument"]
+                if urlparse(document["uri"]).path.endswith(".gd"):
+                    document["languageId"] = "gdscript"
+                    body = json.dumps(message, ensure_ascii=False).encode("utf-8")
+            connection.sendall(frame(body))
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        errors.append(error)
+        print(f"lsp-gdscript: {error}", file=sys.stderr)
+    finally:
+        try:
+            connection.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+
+
+def bridge(port):
+    errors = []
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=5) as connection:
+            connection.settimeout(None)
+            threading.Thread(target=forward_requests, args=(connection, errors), daemon=True).start()
+            for message in read_messages(connection):
+                write_output(message)
+    except (OSError, ValueError) as error:
+        print(f"lsp-gdscript: no Godot LSP on 127.0.0.1:{port}: {error}", file=sys.stderr)
+        return 1
+    return int(bool(errors))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", default=os.getcwd())
+    parser.add_argument("--port", type=int, help="bridge to an editor that already listens on this port")
+    parser.add_argument("--status", action="store_true")
+    parser.add_argument("--stop", action="store_true")
+    parser.add_argument("--stop-all", action="store_true")
+    parser.add_argument("--supervise", nargs=2, metavar=("ROOT", "PORT"))
+    args = parser.parse_args()
+    if args.port:
+        return bridge(args.port)
+    STATE.mkdir(parents=True, exist_ok=True)
+    if args.supervise:
+        return supervise(Path(args.supervise[0]), int(args.supervise[1]))
+    if args.status:
+        return status()
+    if args.stop_all:
+        return stop([])
+    if args.stop:
+        return stop([project_root(args.root)])
+    root = project_root(args.root)
+    try:
+        return bridge(ensure_editor(root))
+    finally:
+        (state_dir(root) / "clients" / str(os.getpid())).unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
