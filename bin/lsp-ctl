@@ -1,0 +1,674 @@
+#!/usr/bin/env -S python3 -I
+"""Inspect and stop language server processes across coding harnesses."""
+
+import argparse
+import json
+import os
+import re
+import shlex
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HOME = os.path.expanduser("~")
+UID = os.getuid()
+GDSCRIPT_STATE = Path(os.environ.get("XDG_STATE_HOME", os.path.join(HOME, ".local/state"))) / "lsp-gdscript"
+
+INTERPRETERS = {
+    "node", "nodejs", "bun", "deno",
+    "python", "python3", "ruby", "dotnet", "java",
+    "env", "caffeinate",
+}
+INTERP_RE = re.compile(r"^(?:python3(?:\.\d+)?|ruby(?:\.\d+)?|node(?:js)?|bun)$")
+
+DIRECT_SERVERS = {
+    "pyright-langserver": "pyright",
+    "basedpyright-langserver": "basedpyright",
+    "pylsp": "pylsp",
+    "ruby-lsp": "ruby-lsp",
+    "bash-language-server": "bash-ls",
+    "typescript-language-server": "typescript-ls",
+    "yaml-language-server": "yaml-ls",
+    "vscode-json-language-server": "json-ls",
+    "vscode-css-language-server": "css-ls",
+    "vscode-html-language-server": "html-ls",
+    "vscode-eslint-language-server": "eslint-ls",
+    "marksman": "marksman",
+    "markdown-oxide": "markdown-oxide",
+    "rust-analyzer": "rust-analyzer",
+    "clangd": "clangd",
+    "zls": "zls",
+    "lua-language-server": "lua-ls",
+    "csharp-ls": "csharp-ls",
+    "roslyn-language-server": "roslyn-ls",
+    "Microsoft.CodeAnalysis.LanguageServer": "roslyn-ls",
+    "sourcekit-lsp": "sourcekit-lsp",
+    "jdtls": "jdtls",
+    "kotlin-language-server": "kotlin-ls",
+    "kotlin-lsp": "kotlin-ls",
+    "terraform-ls": "terraform-ls",
+    "docker-langserver": "docker-ls",
+    "dockerfile-language-server": "docker-ls",
+    "prisma-language-server": "prisma-ls",
+    "tailwindcss-language-server": "tailwind-ls",
+    "svelte-language-server": "svelte-ls",
+    "svelteserver": "svelte-ls",
+    "vue-language-server": "vue-ls",
+    "astro-ls": "astro-ls",
+}
+
+IDE_OWNERS = {"vscodium", "vscode", "cursor", "zed", "nvim", "helix", "jetbrains", "godot-gui"}
+
+FOOTPRINT_HEADER_RE = re.compile(r"^.+?\[(\d+)\]:\s+\d+-bit\s+Footprint:\s+([0-9.]+\s*[KMGT]?i?B)")
+PHYS_FOOTPRINT_RE = re.compile(r"^\s*phys_footprint:\s+([0-9.]+\s*[KMGT]?i?B)")
+PHYS_PEAK_RE = re.compile(r"^\s*phys_footprint_peak:\s+([0-9.]+\s*[KMGT]?i?B)")
+UNIT_SCALE = {
+    "B": 1,
+    "KB": 1024, "KIB": 1024,
+    "MB": 1024 ** 2, "MIB": 1024 ** 2,
+    "GB": 1024 ** 3, "GIB": 1024 ** 3,
+    "TB": 1024 ** 4, "TIB": 1024 ** 4,
+}
+
+
+def parse_size(text):
+    parts = text.strip().split()
+    if len(parts) != 2:
+        return 0
+    try:
+        return int(float(parts[0]) * UNIT_SCALE.get(parts[1].upper(), 1))
+    except ValueError:
+        return 0
+
+
+def fmt_bytes(num):
+    if num <= 0:
+        return "0 MB"
+    if num >= 1024 ** 3:
+        return f"{num / (1024 ** 3):.2f} GB"
+    if num >= 10 * 1024 ** 2:
+        return f"{num / (1024 ** 2):.0f} MB"
+    return f"{num / (1024 ** 2):.1f} MB"
+
+
+def short_path(path):
+    if not path:
+        return "-"
+    if path == HOME:
+        return "~"
+    if path.startswith(HOME + "/"):
+        return "~/" + path[len(HOME) + 1:]
+    return path
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
+def tokenize(command):
+    try:
+        tokens = shlex.split(command)
+    except ValueError:
+        tokens = command.split()
+    while tokens and ("=" in tokens[0] and not tokens[0].startswith("-")) and not tokens[0].startswith("/"):
+        tokens = tokens[1:]
+    if tokens and os.path.basename(tokens[0]) == "env":
+        idx = 1
+        while idx < len(tokens) and (tokens[idx].startswith("-") or "=" in tokens[idx]):
+            idx += 1
+        tokens = tokens[idx:]
+    return tokens
+
+
+def unwrap_entry(tokens):
+    if not tokens:
+        return "", [], tokens
+    exe = os.path.basename(tokens[0])
+    if exe in ("sh", "bash", "zsh") and len(tokens) >= 3 and tokens[1] in ("-c", "-lc"):
+        inner = tokenize(tokens[2])
+        if inner:
+            return unwrap_entry(inner)
+    if exe in INTERPRETERS or INTERP_RE.match(exe):
+        idx = 1
+        while idx < len(tokens):
+            tok = tokens[idx]
+            if tok == "--":
+                idx += 1
+                break
+            if tok in ("-e", "--eval", "-m", "-r", "--require", "--import") and idx + 1 < len(tokens):
+                idx += 2
+                continue
+            if tok.startswith("-"):
+                idx += 1
+                continue
+            return os.path.basename(tok), tokens[idx + 1:], tokens
+    return exe, tokens[1:], tokens
+
+
+def classify_lsp(command):
+    tokens = tokenize(command)
+    if not tokens:
+        return None
+    entry, args, raw = unwrap_entry(tokens)
+    if not entry:
+        return None
+
+    if entry == "lsp-ctl":
+        return None
+
+    if entry == "gopls":
+        if "** telemetry **" in command:
+            return {"server": "gopls", "role": "helper", "shared": False}
+        if "serve" in args and any(a == "-listen" or a.startswith("-listen=") for a in args):
+            return {"server": "gopls", "role": "daemon", "shared": True}
+        if any(a.startswith("-remote") for a in args):
+            return {"server": "gopls", "role": "client", "shared": False}
+        if not args or args[0] == "serve":
+            return {"server": "gopls", "role": "server", "shared": False}
+        return None
+
+    if entry == "lsp-go":
+        if not args or args[0] == "serve" or args[0].startswith("-"):
+            return {"server": "gopls", "role": "client", "shared": False}
+        return None
+
+    if entry == "lsp-gdscript":
+        if "--supervise" in args:
+            idx = args.index("--supervise")
+            project = args[idx + 1] if idx + 1 < len(args) else None
+            port = args[idx + 2] if idx + 2 < len(args) else None
+            return {"server": "gdscript", "role": "daemon", "shared": True, "project": project, "port": port}
+        if any(flag in args for flag in ("--status", "--stop", "--stop-all")):
+            return None
+        return {"server": "gdscript", "role": "client", "shared": False}
+
+    if entry in ("godot-lsp", "godot-lsp-stdio-bridge"):
+        return {"server": "gdscript", "role": "client", "shared": False}
+
+    if entry in ("Godot", "godot", "Godot_mono"):
+        if "--lsp-port" in args:
+            idx = args.index("--lsp-port")
+            port = args[idx + 1] if idx + 1 < len(args) else None
+            proj = args[args.index("--path") + 1] if "--path" in args and args.index("--path") + 1 < len(args) else None
+            headless = "--headless" in args
+            return {
+                "server": "gdscript",
+                "role": "daemon" if headless else "gui-editor",
+                "shared": not headless,
+                "headless": headless,
+                "project": proj,
+                "port": port,
+            }
+        return None
+
+    if entry in ("tsc", "tsc.js", "tsgo") and "--lsp" in args:
+        return {"server": "typescript", "role": "server", "shared": False}
+
+    if entry in ("tsserver", "tsserver.js"):
+        return {"server": "tsserver", "role": "server", "shared": False}
+
+    if entry == "biome" and any(a in args for a in ("lsp-proxy", "__run_server")):
+        return {"server": "biome", "role": "server", "shared": False}
+
+    if entry in ("ty", "ruff") and "server" in args:
+        return {"server": entry, "role": "server", "shared": False}
+
+    if entry == "solargraph" and any(a in args for a in ("stdio", "socket")):
+        return {"server": "solargraph", "role": "server", "shared": False}
+
+    if entry == "rubocop" and "--lsp" in args:
+        return {"server": "rubocop-lsp", "role": "server", "shared": False}
+
+    if entry.lower() == "omnisharp" and any(a in args for a in ("-lsp", "--languageserver")):
+        return {"server": "omnisharp", "role": "server", "shared": False}
+
+    if entry in DIRECT_SERVERS:
+        return {"server": DIRECT_SERVERS[entry], "role": "server", "shared": False}
+
+    for tok in raw[1:]:
+        base = os.path.basename(tok)
+        if base in DIRECT_SERVERS:
+            return {"server": DIRECT_SERVERS[base], "role": "server", "shared": False}
+        if base in ("tsc", "tsc.js", "tsgo") and "--lsp" in raw:
+            return {"server": "typescript", "role": "server", "shared": False}
+        if base == "tsserver.js":
+            return {"server": "tsserver", "role": "server", "shared": False}
+
+    return None
+
+
+def detect_harness_from_cmd(command):
+    tokens = tokenize(command)
+    if not tokens:
+        return None
+    exe = os.path.basename(tokens[0])
+    entry, _, _ = unwrap_entry(tokens)
+    names = {exe, entry}
+
+    if "lsp-check" in names:
+        return "lsp-check"
+    if "claude" in names and "/Claude.app/" not in tokens[0]:
+        return "claude"
+    if "opencode" in names:
+        return "opencode"
+    if "omp" in names:
+        return "omp"
+    if "codex" in names:
+        return "codex"
+    if "antigravity" in names or "agy" in names:
+        return "agy"
+    if "omo" in names or "omo-ai" in names or "senpi" in names:
+        return "omo"
+    if "pi" in names:
+        return "pi"
+    if "/VSCodium.app/" in command or "codium" in names:
+        return "vscodium"
+    if "/Visual Studio Code.app/" in command:
+        return "vscode"
+    if "/Cursor.app/" in command:
+        return "cursor"
+    if "/Zed.app/" in command or "zed" in names:
+        return "zed"
+    if "nvim" in names:
+        return "nvim"
+    if "hx" in names:
+        return "helix"
+    if any(app in command for app in ("/GoLand.app/", "/RubyMine.app/", "/IntelliJ", "/PyCharm", "/Rider.app/")):
+        return "jetbrains"
+    return None
+
+
+def load_processes():
+    out = subprocess.run(
+        ["ps", "-U", str(UID), "-o", "pid=,ppid=,rss=,etime=,command="],
+        capture_output=True, text=True, check=True,
+    ).stdout
+    procs = {}
+    children = {}
+    for line in out.splitlines():
+        parts = line.strip().split(None, 4)
+        if len(parts) < 5:
+            continue
+        pid, ppid, rss_kb, etime, cmd = int(parts[0]), int(parts[1]), int(parts[2]), parts[3], parts[4]
+        if pid == os.getpid():
+            continue
+        procs[pid] = {"pid": pid, "ppid": ppid, "rss": rss_kb * 1024, "etime": etime, "cmd": cmd}
+        children.setdefault(ppid, []).append(pid)
+    return procs, children
+
+
+def subtree_pids(root_pid, children):
+    result = [root_pid]
+    stack = list(children.get(root_pid, ()))
+    while stack:
+        cur = stack.pop()
+        result.append(cur)
+        stack.extend(children.get(cur, ()))
+    return result
+
+
+def resolve_owner(pid, info, procs):
+    if info.get("role") == "gui-editor":
+        return "godot-gui"
+    if info.get("shared"):
+        return "shared"
+
+    via_hook = False
+    cur = procs[pid]["ppid"]
+    seen = {pid}
+    while cur and cur > 1 and cur not in seen and cur in procs:
+        seen.add(cur)
+        tag = detect_harness_from_cmd(procs[cur]["cmd"])
+        if tag == "lsp-check":
+            via_hook = True
+        elif tag:
+            return f"{tag}(hook)" if via_hook else tag
+        cur = procs[cur]["ppid"]
+
+    if via_hook:
+        return "lsp-check"
+    if procs[pid]["ppid"] == 1:
+        return "orphan"
+    return "cli"
+
+
+def batch_footprints(pids):
+    if not pids:
+        return {}
+    out = subprocess.run(
+        ["/usr/bin/footprint", *[str(p) for p in sorted(set(pids))]],
+        capture_output=True, text=True,
+    ).stdout
+    stats = {}
+    cur_pid = None
+    for line in out.splitlines():
+        m_head = FOOTPRINT_HEADER_RE.match(line)
+        if m_head:
+            cur_pid = int(m_head.group(1))
+            val = parse_size(m_head.group(2))
+            stats[cur_pid] = {"footprint": val, "peak": val}
+            continue
+        if cur_pid is None:
+            continue
+        m_fp = PHYS_FOOTPRINT_RE.match(line)
+        if m_fp:
+            stats[cur_pid]["footprint"] = parse_size(m_fp.group(1))
+            continue
+        m_pk = PHYS_PEAK_RE.match(line)
+        if m_pk:
+            stats[cur_pid]["peak"] = parse_size(m_pk.group(1))
+            cur_pid = None
+    return stats
+
+
+def batch_cwds(pids):
+    if not pids:
+        return {}
+    out = subprocess.run(
+        ["lsof", "-a", "-d", "cwd", "-Fn", "-p", ",".join(str(p) for p in sorted(set(pids)))],
+        capture_output=True, text=True,
+    ).stdout
+    cwds = {}
+    cur_pid = None
+    for line in out.splitlines():
+        if line.startswith("p") and line[1:].isdigit():
+            cur_pid = int(line[1:])
+        elif line.startswith("n") and cur_pid is not None:
+            cwds[cur_pid] = line[1:]
+    return cwds
+
+
+def gdscript_client_counts():
+    counts = {}
+    if not GDSCRIPT_STATE.is_dir():
+        return counts
+    for port_file in GDSCRIPT_STATE.glob("*/port"):
+        state = port_file.parent
+        port = port_file.read_text(errors="ignore").strip()
+        live = 0
+        for entry in (state / "clients").glob("*"):
+            if entry.name.isdigit() and alive(int(entry.name)):
+                live += 1
+        if port:
+            counts[port] = live
+    return counts
+
+
+PKG_DIRS = ("/opt/homebrew/lib/", "/opt/homebrew/Cellar/", "/usr/local/lib/", "/usr/local/Cellar/")
+
+
+def is_pkg_dir(path):
+    return bool(path) and path.startswith(PKG_DIRS)
+
+
+def resolve_project_cwd(pid, procs, cwds):
+    cur = pid
+    seen = set()
+    while cur and cur > 1 and cur not in seen:
+        seen.add(cur)
+        cwd = cwds.get(cur)
+        if cwd and not is_pkg_dir(cwd):
+            return cwd
+        cur = procs.get(cur, {}).get("ppid")
+    return cwds.get(pid)
+
+
+def collect_servers():
+    procs, children = load_processes()
+    classified = {}
+    for pid, proc in procs.items():
+        info = classify_lsp(proc["cmd"])
+        if info is not None:
+            classified[pid] = info
+
+    root_pids = []
+    for pid, info in sorted(classified.items()):
+        cur = procs[pid]["ppid"]
+        seen = {pid}
+        folded = False
+        while cur and cur > 1 and cur not in seen:
+            seen.add(cur)
+            if cur in classified:
+                folded = True
+                break
+            cur = procs[cur]["ppid"]
+        if not folded and info.get("role") != "helper":
+            root_pids.append(pid)
+
+    all_tree_pids = []
+    cwd_lookup_pids = set(root_pids)
+    trees = {}
+    for pid in root_pids:
+        t_pids = subtree_pids(pid, children)
+        trees[pid] = t_pids
+        all_tree_pids.extend(t_pids)
+        cur = procs[pid]["ppid"]
+        while cur and cur > 1 and cur in procs and cur not in cwd_lookup_pids:
+            cwd_lookup_pids.add(cur)
+            cur = procs[cur]["ppid"]
+
+    footprints = batch_footprints(all_tree_pids)
+    cwds = batch_cwds(cwd_lookup_pids)
+    gd_clients = gdscript_client_counts()
+
+    entries = []
+    for pid in root_pids:
+        info = classified[pid]
+        proc = procs[pid]
+        owner = resolve_owner(pid, info, procs)
+        t_pids = trees[pid]
+        fp = sum(footprints.get(p, {}).get("footprint", procs[p]["rss"]) for p in t_pids if p in procs)
+        peak = sum(footprints.get(p, {}).get("peak", procs[p]["rss"]) for p in t_pids if p in procs)
+        rss = sum(procs[p]["rss"] for p in t_pids if p in procs)
+        project = info.get("project") or resolve_project_cwd(pid, procs, cwds) or "-"
+        if info["server"] == "gopls" and info["role"] == "daemon":
+            project = f"<shared-pool> (init: {short_path(project)})"
+        else:
+            project = short_path(project)
+
+        entries.append({
+            "pid": pid,
+            "ppid": proc["ppid"],
+            "tree_pids": t_pids,
+            "children_count": len(t_pids) - 1,
+            "server": info["server"],
+            "role": info["role"],
+            "port": info.get("port"),
+            "owner": owner,
+            "shared": bool(info.get("shared")),
+            "ide": owner in IDE_OWNERS,
+            "etime": proc["etime"],
+            "footprint": fp,
+            "peak": peak,
+            "rss": rss,
+            "project": project,
+        })
+
+    gopls_clients = sum(1 for e in entries if e["server"] == "gopls" and e["role"] == "client")
+    gd_bridge_clients = sum(1 for e in entries if e["server"] == "gdscript" and e["role"] == "client")
+
+    for e in entries:
+        role = e["role"]
+        if e["server"] == "gopls" and role == "daemon":
+            e["detail"] = f"daemon ({gopls_clients} client{'s' if gopls_clients != 1 else ''})"
+        elif e["server"] == "gdscript" and role == "daemon":
+            port = e["port"] or "?"
+            cnt = gd_clients.get(str(port), gd_bridge_clients)
+            e["detail"] = f"daemon :{port} ({cnt} client{'s' if cnt != 1 else ''})"
+        else:
+            extra = f" +{e['children_count']}" if e["children_count"] > 0 else ""
+            e["detail"] = role + extra
+
+    entries.sort(key=lambda e: (-e["footprint"], e["server"], e["pid"]))
+    return entries
+
+
+def cmd_ps(args):
+    entries = collect_servers()
+    if args.json:
+        total_fp = sum(e["footprint"] for e in entries)
+        total_rss = sum(e["rss"] for e in entries)
+        by_owner = {}
+        for e in entries:
+            by_owner[e["owner"]] = by_owner.get(e["owner"], 0) + e["footprint"]
+        print(json.dumps({
+            "total_footprint_bytes": total_fp,
+            "total_rss_bytes": total_rss,
+            "by_owner_bytes": by_owner,
+            "processes": entries,
+        }, indent=2, ensure_ascii=False))
+        return 0
+
+    if not entries:
+        print("No active LSP processes.")
+        return 0
+
+    rows = []
+    for e in entries:
+        rows.append((
+            str(e["pid"]),
+            e["server"],
+            e["owner"],
+            e["detail"],
+            fmt_bytes(e["footprint"]),
+            fmt_bytes(e["peak"]),
+            fmt_bytes(e["rss"]),
+            e["etime"],
+            e["project"],
+        ))
+
+    headers = ("PID", "SERVER", "OWNER", "MODE", "FOOTPRINT", "PEAK", "RSS", "UPTIME", "PROJECT")
+    right_align = {0, 4, 5, 6, 7}
+    widths = [max(len(headers[i]), *(len(r[i]) for r in rows)) for i in range(len(headers) - 1)]
+
+    def fmt_row(cols):
+        parts = []
+        for i, width in enumerate(widths):
+            parts.append(cols[i].rjust(width) if i in right_align else cols[i].ljust(width))
+        parts.append(cols[-1])
+        return "  ".join(parts)
+
+    print(fmt_row(headers))
+    for r in rows:
+        print(fmt_row(r))
+
+    total_fp = sum(e["footprint"] for e in entries)
+    total_peak = sum(e["peak"] for e in entries)
+    total_rss = sum(e["rss"] for e in entries)
+    by_owner = {}
+    for e in entries:
+        by_owner[e["owner"]] = by_owner.get(e["owner"], 0) + e["footprint"]
+    breakdown = ", ".join(
+        f"{owner}={fmt_bytes(val)}"
+        for owner, val in sorted(by_owner.items(), key=lambda kv: -kv[1])
+    )
+    orphans = [e for e in entries if e["owner"] == "orphan"]
+
+    print("-" * min(100, sum(widths) + 2 * len(widths) + 20))
+    print(f"Total ({len(entries)} server{'s' if len(entries) != 1 else ''}): "
+          f"footprint {fmt_bytes(total_fp)} | peak {fmt_bytes(total_peak)} | rss {fmt_bytes(total_rss)}")
+    print(f"By owner: {breakdown}")
+    if orphans:
+        print(f"Orphans detected: {len(orphans)} ({fmt_bytes(sum(e['footprint'] for e in orphans))}) — run 'lsp-ctl stop orphans'")
+    return 0
+
+
+def prune_stale_gdscript_state():
+    if not GDSCRIPT_STATE.is_dir():
+        return 0
+    cleaned = 0
+    for client_file in GDSCRIPT_STATE.glob("*/clients/*"):
+        if client_file.name.isdigit() and not alive(int(client_file.name)):
+            client_file.unlink(missing_ok=True)
+            cleaned += 1
+    return cleaned
+
+
+def terminate_entries(targets, dry_run=False):
+    if not targets:
+        print("Nothing to stop.")
+        return 0
+
+    for e in targets:
+        prefix = "[dry-run] Would stop" if dry_run else "Stopping"
+        print(f"{prefix} pid={e['pid']} {e['server']} ({e['owner']}, {e['detail']}, {fmt_bytes(e['footprint'])})")
+        if not dry_run:
+            try:
+                os.kill(e["pid"], signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+
+    if dry_run:
+        return 0
+
+    deadline = time.monotonic() + 3.0
+    remaining = [p for e in targets for p in e["tree_pids"] if alive(p)]
+    while remaining and time.monotonic() < deadline:
+        time.sleep(0.15)
+        remaining = [p for p in remaining if alive(p)]
+
+    for pid in remaining:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+    freed = sum(e["footprint"] for e in targets)
+    print(f"Stopped {len(targets)} server{'s' if len(targets) != 1 else ''} (~{fmt_bytes(freed)} footprint).")
+    return 0
+
+
+def cmd_stop(args):
+    entries = collect_servers()
+    cleaned = 0 if args.dry_run else prune_stale_gdscript_state()
+
+    if args.scope == "orphans":
+        targets = [e for e in entries if e["owner"] == "orphan"]
+    else:
+        skipped_ide = [e for e in entries if e["ide"] and not args.include_ide]
+        targets = [e for e in entries if not e["ide"] or args.include_ide]
+        if skipped_ide:
+            names = ", ".join(sorted({e["owner"] for e in skipped_ide}))
+            print(f"Skipping {len(skipped_ide)} GUI/IDE server(s) ({names}); pass --include-ide to stop them too.")
+
+    rc = terminate_entries(targets, dry_run=args.dry_run)
+    if cleaned:
+        print(f"Pruned {cleaned} stale lsp-gdscript client marker(s).")
+    return rc
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        prog="lsp-ctl",
+        description="Inspect and stop active LSP processes and their real macOS memory footprint.",
+    )
+    sub = parser.add_subparsers(dest="command")
+
+    p_ps = sub.add_parser("ps", help="list active LSP servers, owners, and memory usage (default)")
+    p_ps.add_argument("--json", action="store_true", help="emit JSON")
+
+    p_stop = sub.add_parser("stop", help="stop orphaned or all agent LSP servers")
+    p_stop.add_argument("scope", choices=("orphans", "all"), help="orphans: leaked PPID=1 servers; all: shared daemons + agent servers")
+    p_stop.add_argument("--dry-run", action="store_true", help="print what would be stopped without sending signals")
+    p_stop.add_argument("--include-ide", action="store_true", help="with 'all', also stop GUI/IDE-owned servers (VSCodium, GUI Godot, etc.)")
+
+    if len(sys.argv) == 1 or (len(sys.argv) == 2 and sys.argv[1] == "--json"):
+        args = parser.parse_args(["ps", *sys.argv[1:]])
+    else:
+        args = parser.parse_args()
+
+    if args.command == "stop":
+        return cmd_stop(args)
+    return cmd_ps(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
