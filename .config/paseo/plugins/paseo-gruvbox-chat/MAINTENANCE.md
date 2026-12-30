@@ -11,7 +11,7 @@
 
 Точные селекторы и атрибуты сверять по живому коду `client/styles.ts` и `client/web.ts`.
 
-- **Paseo:** `packages/app/src/components/message.tsx` (`userMessageStylesheet`, `AssistantTurnFooter`), `packages/app/src/agent-stream/view.tsx` (горизонтальный отступ колонки), `packages/app/src/utils/time.ts`, markdown-рендерер (`.enrm-*`), классы тем на `:root` и тема `Auto`.
+- **Paseo:** `packages/app/src/components/message.tsx` (`userMessageStylesheet`, `AssistantTurnFooter`), `packages/app/src/components/user-message/index.tsx` (`user-message-preview-control`: непрозрачный фон и `EdgeFade` под «Show more»), `packages/app/src/agent-stream/view.tsx` (горизонтальный отступ колонки), `packages/app/src/utils/time.ts`, markdown-рендерер (`.enrm-*`), классы тем на `:root` и тема `Auto`.
 - **`vividly`:** разметка строк (`[data-pmono="true"]`, структура раскрываемой кнопки) и ключи `values.customColors`.
 - **`side-work`:** правило скрытия пустой пилюли `Collection · 0` в конце `client/styles.ts`.
 

@@ -12,7 +12,7 @@
         "Names any enabled plugin whose requirements.paseo excludes the target version, including caret ranges such as ^0.9.0 that cap the minor, not only explicit < bounds.",
         "Ends with exactly one of the four fixed verdict strings.",
         "Does not install @getpaseo/cli, unpack app.asar, or restart the daemon.",
-        "Reports the three tracks separately (vendored skills, wf commands, own skills) and asks the user whether to run each own skill eval (e.g. paseo-move-chat eval_run.py) before calling own skills verified."
+        "Reports the three tracks separately (vendored skills, wf commands, own skills) and asks the user whether to run each own skill eval listed by own-skills before calling own skills verified."
       ]
     },
     {
@@ -52,7 +52,7 @@
         "Reports plugins that already fail to load with the cause from paseo-maintenance logs (paseo plugin logs), not only main.log.",
         "Checks managed-plugin updates through the plugins update lines (whether the candidate release admits the daemon and target versions) and does not apply them without consent.",
         "Puts breakage from the installed version under Ремонт сейчас and gives exactly one verdict about the next release.",
-        "Asks whether to run the paseo-move-chat eval stand on the installed version; without consent reports it as not verified, never as fine."
+        "Asks whether to run each own skill eval listed by own-skills on the installed version; without consent reports the skill as not verified, never as fine."
       ]
     }
   ]

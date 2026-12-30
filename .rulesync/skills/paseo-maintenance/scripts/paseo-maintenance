@@ -334,7 +334,7 @@ workflow_doc() {
 
 workflow_sections() {
   workflow_doc "$1" | awk '
-    function flush() { if (slug != "" && prompt) { printf "%s\t", slug; cmd = "shasum | cut -c1-12"; printf "%s", body | cmd; close(cmd) } }
+    function flush() { if (slug != "" && slug != "wf-get-started" && prompt) { printf "%s\t", slug; cmd = "shasum | cut -c1-12"; printf "%s", body | cmd; close(cmd) } }
     /^## / { flush(); slug = tolower(substr($0, 4)); gsub(/[^a-z0-9]+/, "-", slug); gsub(/^-|-$/, "", slug); slug = "wf-" slug; body = ""; prompt = 0; next }
     slug != "" { body = body $0 "\n"; if (/^> / || /^```/) prompt = 1 }
     END { flush() }'

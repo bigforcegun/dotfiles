@@ -63,6 +63,7 @@ const LIGHT_TOKENS = `
   --gb-table-odd: rgba(60, 56, 54, 0.04);
   --gb-user-bd: #d65d0e;
   --gb-user-bg: rgba(214, 93, 14, 0.08);
+  --gb-user-solid: color-mix(in srgb, #d65d0e 8%, var(--colors-surface0));
   --gb-pill-fg: #fbf1c7;
   --gb-line-hover: rgba(60, 56, 54, 0.06);
   --gb-quote-hover: rgba(143, 63, 113, 0.12);
@@ -124,6 +125,7 @@ export function buildGruvboxChatCss(): string {
   --gb-table-odd: rgba(235, 219, 178, 0.03);
   --gb-user-bd: #d65d0e;
   --gb-user-bg: rgba(214, 93, 14, 0.10);
+  --gb-user-solid: color-mix(in srgb, #d65d0e 10%, var(--colors-surface0));
   --gb-pill-fg: #282828;
   --gb-line-hover: rgba(235, 219, 178, 0.065);
   --gb-quote-hover: rgba(211, 134, 155, 0.14);
@@ -142,7 +144,7 @@ export function buildGruvboxChatCss(): string {
 
 /* Support Paseo's built-in adaptive "Auto" theme, which omits .light/.dark classes and follows prefers-color-scheme */
 @media (prefers-color-scheme: light) {
-  :root:not(.dark, .pluginDark, .darkZinc, .darkMidnight, .darkClaude, .darkGhostty, .darkNikus, .darkPureBlack) {${LIGHT_TOKENS}}
+  :root:not(.dark, .darkTeal, .pluginDark, .darkZinc, .darkMidnight, .darkClaude, .darkGhostty, .darkNikus, .darkPureBlack) {${LIGHT_TOKENS}}
 }
 
 /* User message bubble: left-aligned on the main rail with uniform 1px warm border (excludes MessageSender button) */
@@ -157,6 +159,11 @@ ${USER_BUBBLE} {
   background: var(--gb-user-bg) !important;
   border-top-right-radius: 16px !important;
   border-top-left-radius: 4px !important;
+}
+/* "Show more" strip of a collapsed prompt: opaque twin of the translucent bubble fill */
+[data-testid="user-message-preview-control"] {
+  background: var(--gb-user-solid) !important;
+  stop { stop-color: var(--gb-user-solid) !important; }
 }
 [data-testid="user-message-trailing-row"] {
   align-self: flex-start !important;
