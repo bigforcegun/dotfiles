@@ -73,9 +73,6 @@ link ".config/opencode/package.json"
 #link ".config/opencode/commands"
 #link ".config/opencode/skills"
 
-link ".config/opencode/instructions"
-link ".config/opencode/rules"
-link ".config/opencode/tools"
 link ".config/opencode/plugins"
 link ".config/opencode/opencode-quota"
 

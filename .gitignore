@@ -50,6 +50,8 @@ vendor/bundle
 .codexcli/**
 .codex/
 .codex/**
+.opencode/
+.opencode/**
 opencode.jsonc
 /AGENTS.MD
 /CLAUDE.MD
