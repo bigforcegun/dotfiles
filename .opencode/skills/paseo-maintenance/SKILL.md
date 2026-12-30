@@ -48,7 +48,7 @@ disable-model-invocation: false
 
 - `status` — версии app/CLI/daemon и их расхождение, дубли `paseo` в PATH.
 - `update-check [--pre] [--from <ver>]` — установленная версия против latest; `applied=` — релизы, уже приехавшие с предыдущей версии (берётся из лога автоапдейтера, иначе `--from`), `newer=` — ещё впереди. `--pre` — с бетами.
-- `plugins [<ver>…]` — статус, origin (`managed`/`dev`), допускает ли `requirements.paseo` демон, latest stable и каждую `<ver>` по правилу самого демона (пустое поле = `<0.8.0`); то же для релиза, который поставит `paseo plugin update` (строки `update …`, манифест читается одним файлом: npm — jsDelivr, git — GitHub API); пины `@getpaseo/*` у dev-плагинов против минора демона.
+- `plugins [<ver>…]` — статус, origin (`managed`/`dev`), наличие карты хаков `maintenance=<path>/MAINTENANCE.md`, допускает ли `requirements.paseo` демон, latest stable и каждую `<ver>` по правилу самого демона (пустое поле = `<0.8.0`); то же для релиза, который поставит `paseo plugin update` (строки `update …`, манифест читается одним файлом: npm — jsDelivr, git — GitHub API); пины `@getpaseo/*` у dev-плагинов против минора демона.
 - `changes <from> <to>` — изменённые файлы под `packages/{plugin,client,protocol}/`, `skills/`, `public-docs/` между тегами.
 - `vendor-skills` — тела вендорных скилов против upstream на теге демона.
 - `vendor-commands [<from>]` — `wf-*` против workflow-разделов на теге демона; раздел, изменённый или добавленный после `<from>` (по умолчанию — предыдущая версия), — `WARN`.
@@ -65,7 +65,7 @@ disable-model-invocation: false
 2. `paseo-maintenance status` и `update-check` (про беты спросили — `--pre`). Desktop обновляется сам, поэтому `applied=` разбирай так же, как `newer=`: для каждого релиза читай `gh release view <tag> -R getpaseo/paseo`, затем `paseo-maintenance changes <old> <new>` — нотсы про SDK обычно молчат.
 3. Сопоставь изменения с тем, что реально стоит: `paseo-maintenance plugins <целевые версии>`, три трека (`vendor-skills`, `vendor-commands`, `own-skills`), `hooks`, `logs`.
    - `blocked` на целевой версии — плагин перестанет грузиться; на версии демона — уже не грузится. Строки `update <ver>: ok` у managed-плагина — совместимый релиз есть, лечится `paseo plugin update <id>` по согласию; `update … blocked` или нет строк `update` — совместимого релиза нет, это блокер.
-   - Для dev-плагинов изменения SDK (`@getpaseo/plugin`, `client`, `protocol`) проверяй по коду плагина; рантайм-семантика (подписки, события, трансформеры) типами не ловится.
+   - Для каждого включённого dev-плагина с `maintenance=` прочитай его `MAINTENANCE.md` и проверь указанные там зоны риска (включая пути upstream сверх `packages/{plugin,client,protocol}/` и соседние плагины) по живому коду плагина; рантайм-семантика и DOM-хаки типами не ловятся. Если сработало условие *sunset* — отметь хак как кандидата на удаление.
 4. Спроси про eval-прогон каждого собственного скила (см. трек 3).
 5. Ответ — в формате ниже.
 
@@ -96,13 +96,13 @@ disable-model-invocation: false
 1. Baseline: `paseo-maintenance all >| /tmp/paseo-maint-before.txt`.
 2. Само приложение обновляет пользователь (автообновление Desktop или установка релиза); перезапуск демона — его решение.
 3. После перезапуска: `paseo-maintenance all >| /tmp/paseo-maint-after.txt`, `diff -u` с baseline.
-4. Managed-плагины: `paseo plugin update --all --check`, затем `paseo plugin update <id>` по согласию; после — `paseo-maintenance plugins` и `logs`.
-5. Dev-плагины, затронутые изменениями SDK: в рабочей копии плагина поднять `@getpaseo/*` до версии демона, `npm install`, typecheck и тесты из его `package.json`, затем `paseo plugin reload <id>` и `paseo-maintenance logs`. Зелёный tsc без reload и логов — не доказательство.
+4. Managed-плагины: `paseo plugin update --all --check`, затем `paseo plugin update <id>` по согласию; после — `paseo-maintenance plugins` и `logs`. Если обновлённый managed-плагин указан в `MAINTENANCE.md` какого-либо dev-плагина — проверь и этот dev-плагин.
+5. Dev-плагины, затронутые изменениями SDK или зонами из их `MAINTENANCE.md`: в рабочей копии плагина поднять `@getpaseo/*` до версии демона, `npm install`, прогнать проверки из `package.json` и секции «Мимо `typecheck`» его `MAINTENANCE.md`, затем `paseo plugin reload <id>` и `paseo-maintenance logs`. Зелёный `tsc` и `Plugin ready` без этих проверок — не доказательство.
 6. Вендорные скилы при `vendor-skills` ≠ in-sync: перенести тело из upstream-тега, сохранив локальный frontmatter.
 7. Workflow-скилы с `WARN` от `vendor-commands`: перечитать раздел upstream и перенести изменившийся смысл в скил, сохранив `$ARGUMENTS` и frontmatter. Новый раздел — предложить новый скил `paseo-wf-<slug>`.
 8. После 6–7 — `make install-agents-global-configs`.
 9. Собственные скилы — eval каждого по согласию (трек 3); упавший eval чинится в самом скиле до закрытия задачи.
-10. UI-изменения плагинов видит только пользователь: попроси подтвердить глазами, не закрывай задачу без этого.
+10. UI/DOM-плагины (свои и managed) после обновления могут молча не рисовать UI при статусе `running`: попроси пользователя подтвердить глазами, не закрывай задачу без этого.
 
 ## Отчёт
 
