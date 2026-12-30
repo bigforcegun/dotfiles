@@ -17,7 +17,7 @@ Interactive shell, terminal, system bootstrap, and background automation (macOS 
 
 ## For Clankers (Agent Env)
 
-Harness-agnostic coding-agent layer: one declarative source of truth for rules, skills, commands, subagents, hooks, permissions, and MCP — generated across **OpenCode**, **Claude Code**, **Codex CLI**, and **Antigravity CLI** instead of locking `$HOME` to a single client.
+Harness-agnostic coding-agent layer: one declarative source of truth for rules, skills, commands, subagents, hooks, permissions, and MCP — generated across **OpenCode**, **Claude Code**, **Codex CLI**, **Antigravity CLI**, and **Oh My Pi (OMP)** instead of locking `$HOME` to a single client.
 
 | Path | What lives here |
 | --- | --- |
