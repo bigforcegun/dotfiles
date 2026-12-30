@@ -71,7 +71,7 @@
       ]
     },
     "explorer": {
-      "mode": "subagent",
+      "mode": "all",
       "permissions": [
         {
           "action": "edit",
@@ -145,7 +145,8 @@
     "oh-my-opencode-slim@3.0.11",
     "@slkiser/opencode-quota@6.7.1",
     "@ramtinj95/opencode-tokenscope@2.1.0",
-    "opencode-skill-creator@0.3.11"
+    "opencode-skill-creator@0.3.11",
+    "opencode-rules@2.0.0"
   ],
   "permissions": [
     {

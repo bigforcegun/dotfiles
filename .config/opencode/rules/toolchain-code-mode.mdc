@@ -1,0 +1,9 @@
+---
+# Unavailable sentinel: suppress ordinary delivery; only the hook should queue this rule.
+tools: [hook-only]
+hooks:
+  - type: PreToolUse
+    tool: execute
+    match: 'toolchain-'
+---
+Resolve lossy Toolchain signatures with `describe_tool` before calling them. Use the selected profile and the hit's `call_with` route. Keep discovery separate from calls that depend on unseen schemas. If the result shape is unknown, inspect keys and types first, not raw records. Validate the expected shape; report mismatches rather than guessing fallback fields or silently returning empty results. Reuse REPL bindings and return only the data needed.

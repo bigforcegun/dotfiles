@@ -75,6 +75,7 @@ link ".config/opencode/package.json"
 #link ".config/opencode/skills"
 
 link ".config/opencode/plugins"
+link ".config/opencode/rules"
 link ".config/opencode/opencode-quota"
 
 ## Kilo Section
