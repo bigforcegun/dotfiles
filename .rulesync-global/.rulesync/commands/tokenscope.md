@@ -1,6 +1,6 @@
 ---
 targets:
-  - 'opencodev1'
+  - 'opencode'
 description: >-
   Analyze token usage across the current session with detailed breakdowns by
   category

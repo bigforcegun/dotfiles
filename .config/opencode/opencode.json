@@ -2,21 +2,14 @@
   "$schema": "https://opencode.ai/config.json",
   "autoupdate": "notify",
   "share": "manual",
-  "logLevel": "INFO",
   "model": "openai/gpt-6-astra-fast",
   "small_model": "openai/gpt-5.6-luna-fast",
-  "default_agent": "hephaestus",
   "watcher": {
     "ignore": [
       "node_modules/**",
       "dist/**",
       ".git/**"
     ]
-  },
-  "server": {
-    "port": 8896,
-    "hostname": "127.0.0.1",
-    "mdns": false
   },
   "provider": {
     "ollama": {
@@ -49,56 +42,276 @@
     "openai": {},
     "openrouter": {}
   },
-  "permission": {
-    "*": "allow",
-    "external_directory": "ask",
-    "doom_loop": "ask",
-    "bash": {
-      "*": "allow",
-      "*brew install*": "deny",
-      "*brew uninstall*": "deny",
-      "*brew remove*": "deny",
-      "*brew cask install*": "deny",
-      "*brew cask uninstall*": "deny",
-      "*port install*": "deny",
-      "*port uninstall*": "deny",
-      "*mas install*": "deny",
-      "*mas uninstall*": "deny",
-      "*installer *": "deny",
-      "*softwareupdate --install*": "deny",
-      "*pkgutil --forget*": "deny",
-      "*rulesync generate*": "deny",
-      "*rulesync*generate*": "deny"
+  "automations": true,
+  "experimental": {
+    "codemode_agents": true,
+    "full_codemode": true,
+    "codemode_repl": true,
+    "todo": true,
+    "subagent_depth": 2
+  },
+  "agents": {
+    "plan": {
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "~/.opencode/plan/*",
+          "effect": "allow"
+        },
+        {
+          "action": "opencode_api",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
     },
-    "edit": {
-      "*": "allow",
-      "opencode.json": "deny",
-      "opencode.json.bak": "deny",
-      ".git/**": "deny",
-      ".gitconfig": "deny",
-      ".gitmessage": "deny",
-      ".githooks/**": "deny",
-      ".gitignore": "ask",
-      ".gitattributes": "ask",
-      ".gitmodules": "ask",
-      ".opencode/**": "deny",
-      "~/.config/opencode/**": "deny"
+    "explorer": {
+      "mode": "subagent",
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "opencode_api",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
     },
-    "read": {
-      "*.local.json": "deny",
-      ".env": "deny",
-      "credentials/": "deny"
+    "oracle": {
+      "mode": "subagent",
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "opencode_api",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
     },
-    "skill": {
-      "*": "allow",
-      "visual-explainer": "deny"
+    "fixer": {
+      "mode": "subagent",
+      "permissions": [
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "designer": {
+      "mode": "subagent",
+      "permissions": [
+        {
+          "action": "question",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
     }
   },
-  "plugin": [
-    "oh-my-openagent@5.1.13",
-    "@slkiser/opencode-quota@4.10.7",
-    "@ramtinj95/opencode-tokenscope@1.8.1",
-    "opencode-skill-creator@0.3.5",
-    "opencode-rules@1.0.0"
+  "plugins": [
+    "oh-my-opencode-slim@3.0.11",
+    "@slkiser/opencode-quota@6.7.1",
+    "@ramtinj95/opencode-tokenscope@2.1.0",
+    "opencode-skill-creator@0.3.11"
+  ],
+  "permissions": [
+    {
+      "action": "shell",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "*brew install*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*brew uninstall*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*brew remove*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*brew cask install*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*brew cask uninstall*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*port install*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*port uninstall*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*mas install*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*mas uninstall*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*installer *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*softwareupdate --install*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*pkgutil --forget*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*rulesync generate*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*rulesync*generate*",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "edit",
+      "resource": ".git/**",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": ".gitconfig",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": ".gitmessage",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": ".githooks/**",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": ".gitignore",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".gitattributes",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".gitmodules",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".opencode/**",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "~/.config/opencode/**",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*.local.json",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": ".env",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "credentials/",
+      "effect": "deny"
+    },
+    {
+      "action": "*",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "external_directory",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "opencode_watch_mcp_event",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "skill",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "visual-explainer",
+      "effect": "deny"
+    }
   ]
 }

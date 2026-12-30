@@ -1,0 +1,14 @@
+{
+  "$schema": "https://unpkg.com/oh-my-opencode-slim@3.0.11/oh-my-opencode-slim.schema.json",
+  "preset": "main",
+  "autoUpdate": false,
+  "presets": {
+    "main": {
+      "orchestrator": { "model": "openai/gpt-6-astra-fast", "variant": "medium" },
+      "oracle": { "model": "openai/gpt-6.1-sol", "variant": "high" },
+      "fixer": { "model": "openai/gpt-6.1-sol", "variant": "low" },
+      "designer": { "model": "openai/gpt-6-luna", "variant": "medium" },
+      "explorer": { "model": "openai/gpt-6-luna", "variant": "low" }
+    }
+  }
+}

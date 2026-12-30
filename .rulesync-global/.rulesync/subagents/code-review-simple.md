@@ -1,9 +1,9 @@
 ---
 targets:
-  - 'opencodev1'
+  - 'opencode'
 name: code-review-simple
 description: Reviews code for quality and best practices
-opencodev1:
+opencode:
   mode: subagent
   model: openai/gpt-5.3-codex
   temperature: 0.1

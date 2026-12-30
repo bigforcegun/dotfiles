@@ -37,7 +37,7 @@ sql_literal() {
 }
 
 db() {
-  "$opencode_bin" db "$1" --format tsv | tail -n +2
+  sqlite3 -readonly -escape off -cmd '.timeout 5000' -separator $'\t' "$db_path" "$1"
 }
 
 project_id_for_directory() {
@@ -59,10 +59,10 @@ project_id_for_directory() {
 root_for_session() {
   local session_id="$1"
   db "with recursive ancestry(id, parent_id) as (
-    select id, parent_id from session where id = $(sql_literal "$session_id")
+    select id, parent_id from session_v2 where id = $(sql_literal "$session_id")
     union all
     select parent.id, parent.parent_id
-    from session as parent join ancestry on ancestry.parent_id = parent.id
+    from session_v2 as parent join ancestry on ancestry.parent_id = parent.id
   ) select id from ancestry where parent_id is null limit 1"
 }
 
@@ -70,7 +70,7 @@ root_for_query() {
   local query="$1" quoted session_id project_id
   quoted="$(sql_literal "$query")"
 
-  session_id="$(db "select id from session where id = $quoted")"
+  session_id="$(db "select id from session_v2 where id = $quoted")"
   if [[ -n "$session_id" ]]; then
     root_for_session "$session_id"
     return
@@ -80,7 +80,7 @@ root_for_query() {
   local -a matches
   while IFS=$'\t' read -r session_id; do
     [[ -n "$session_id" ]] && matches+=("$session_id")
-  done < <(db "select id from session where project_id = $(sql_literal "$project_id") and parent_id is null and instr(lower(title), lower($quoted)) > 0 order by time_updated desc")
+  done < <(db "select id from session_v2 where project_id = $(sql_literal "$project_id") and parent_id is null and instr(lower(title), lower($quoted)) > 0 order by time_updated desc")
 
   (( ${#matches} == 1 )) || {
     (( ${#matches} == 0 )) && die "root session not found: $query"
@@ -91,7 +91,7 @@ root_for_query() {
 
 latest_root_for_directory() {
   local project_id="$1"
-  db "select id from session where project_id = $(sql_literal "$project_id") and parent_id is null order by time_updated desc limit 1"
+  db "select id from session_v2 where project_id = $(sql_literal "$project_id") and parent_id is null order by time_updated desc limit 1"
 }
 
 load_tree() {
@@ -115,11 +115,11 @@ load_tree() {
     fi
   done < <(db "with recursive tree(id, parent_id, title, agent, time_updated, created_path) as (
     select id, parent_id, title, agent, time_updated, printf('%020d', time_created)
-    from session where id = $(sql_literal "$root_id")
+    from session_v2 where id = $(sql_literal "$root_id")
     union all
     select child.id, child.parent_id, child.title, child.agent, child.time_updated,
       tree.created_path || '.' || printf('%020d', child.time_created)
-    from session as child join tree on child.parent_id = tree.id
+    from session_v2 as child join tree on child.parent_id = tree.id
   ) select id || char(31) || coalesce(parent_id, '') || char(31) || title || char(31) || coalesce(agent, '') || char(31) || datetime(time_updated / 1000, 'unixepoch', 'localtime') from tree order by created_path")
 }
 
@@ -167,7 +167,6 @@ render() {
   render_children "$root_id" ""
 }
 
-command -v "$opencode_bin" >/dev/null 2>&1 || die "$opencode_bin not found in PATH"
 
 while (( $# > 0 )); do
   case "$1" in
@@ -199,6 +198,9 @@ while (( $# > 0 )); do
 done
 
 (( $# == 0 )) || die "only one session ID or title is allowed"
+
+command -v "$opencode_bin" >/dev/null 2>&1 || die "$opencode_bin not found in PATH"
+db_path="$("$opencode_bin" debug paths db)" && [[ -f "$db_path" ]] || die "OpenCode database not found"
 
 if [[ -n "$watch_seconds" ]]; then
   while true; do

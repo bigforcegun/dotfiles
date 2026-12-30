@@ -1,7 +1,7 @@
 {
   "$schema": "https://github.com/dyoshikawa/rulesync/releases/latest/download/config-schema.json",
   "targets": [
-    "opencodev1",
+    "opencode",
     "claudecode",
     "codexcli",
     // Google Antigravity CLI (agy): ~/.gemini/GEMINI.md + ~/.gemini/config/,

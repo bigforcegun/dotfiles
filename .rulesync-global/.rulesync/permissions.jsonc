@@ -20,8 +20,6 @@
     },
     "edit": {
       "*": "allow",
-      "opencode.json": "deny",
-      "opencode.json.bak": "deny",
       ".git/**": "deny",
       ".gitconfig": "deny",
       ".gitmessage": "deny",
@@ -38,11 +36,11 @@
       "credentials/": "deny"
     }
   },
-  "opencodev1": {
+  "opencode": {
     "permission": {
       "*": "allow",
       "external_directory": "ask",
-      "doom_loop": "ask",
+      "opencode_watch_mcp_event": "ask",
       // visual-explainer is loaded only by the artificer subagent
       "skill": {
         "*": "allow",
@@ -80,8 +78,6 @@
       },
       "edit": {
         "./**": "allow",
-        "opencode.json": "deny",
-        "opencode.json.bak": "deny",
         ".gitconfig": "deny",
         ".gitmessage": "deny",
         ".config/opencode/**": "deny",
