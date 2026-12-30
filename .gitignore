@@ -27,6 +27,7 @@ env
 
 .config/opencode/skills/
 .config/opencode/commands/
+.config/opencode/plugins/paseo-managed-bridge/
 
 
 # runtime
