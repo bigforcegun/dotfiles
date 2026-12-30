@@ -9,4 +9,4 @@ globs: ["**/*"]
 
 ## General Guidelines
 
-@readme.md
+@README.md
