@@ -1,7 +1,7 @@
 {
   "listen": "127.0.0.1:9091",
   "enable_socket": true,
-  "data_dir": "/Users/bigforcegun/.mcpproxy-data",
+  "data_dir": "${env:HOME}/.mcpproxy-data",
   "debug_search": false,
   "tool_discovery_interval": "2h",
   "mcpServers": [
@@ -114,10 +114,10 @@
       "quarantined": false,
       "name": "krita",
       "protocol": "stdio",
-      "command": "/opt/homebrew/bin/uv",
+      "command": "uv",
       "args": [
         "--directory",
-        "/Users/bigforcegun/Sources/llm/krita-mcp",
+        "${env:HOME}/Sources/llm/krita-mcp",
         "run",
         "--with",
         "fastmcp",
@@ -173,10 +173,10 @@
       "quarantined": false,
       "name": "endless-library",
       "protocol": "stdio",
-      "command": "/Users/bigforcegun/Projects/llm-workspace/endless-library/bin/elcli",
+      "command": "${env:ELD_ROOT}/bin/elcli",
       "args": [
         "--root",
-        "/Users/bigforcegun/Projects/llm-workspace/endless-library",
+        "${env:ELD_ROOT}",
         "mcp"
       ],
       "oauth": null,
@@ -601,7 +601,7 @@
       "quarantined": false,
       "name": "bfg-qbittorrent",
       "protocol": "stdio",
-      "command": "/opt/homebrew/bin/qbittorrent-mcp-rs",
+      "command": "qbittorrent-mcp-rs",
       "env": {
         "QBITTORRENT_QBITTORRENT_HOST": "${env:QBITTORRENT_HOST}"
       },
@@ -626,12 +626,12 @@
         "--refresh-package",
         "tripo-mcp",
         "--from",
-        "/Users/bigforcegun/Sources/llm/tripo-mcp",
+        "${env:HOME}/Sources/llm/tripo-mcp",
         "tripo-mcp"
       ],
       "env": {
         "TRIPO_API_KEY": "${env:TRIPO_API_KEY}",
-        "TRIPO_OUTPUT_DIR": "/Users/bigforcegun/Documents/Tripo"
+        "TRIPO_OUTPUT_DIR": "${env:HOME}/Documents/Tripo"
       },
       "oauth": null,
       "enabled": true,

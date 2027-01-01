@@ -40,7 +40,7 @@ source ~/.zsh/prompt.zsh
 
 # TODO: разобраться с комбинацией prezto+antibody - что настраиваешь сам, что через презто, когда надобно инклудить файлы
 zstyle ':antidote:compatibility-mode' 'antibody'
-source /opt/homebrew/opt/antidote/share/antidote/antidote.zsh
+source $HOMEBREW_PREFIX/opt/antidote/share/antidote/antidote.zsh
 source ~/.zsh/prezto.zsh
 source ~/.zsh/zsh-notify.zsh
 source ~/.zsh/antibody.zsh

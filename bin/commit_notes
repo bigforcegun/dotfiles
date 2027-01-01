@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 COMMIT_MESSAGE=`date +%Y-%m-%d`
-NOTES_DIRECTORY='/home/bigforcegun/documents/notes/'
+NOTES_DIRECTORY="$HOME/documents/notes/"
 
 echo "git commit on notes folder"
 echo "git cd ${notes_folder}"

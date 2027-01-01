@@ -7,7 +7,9 @@
     <string>com.bigforcegun.kbd-control-varmilo-va100</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/Users/bigforcegun/.local/bin/kbd-control-varmilo-va100</string>
+        <string>/bin/sh</string>
+        <string>-c</string>
+        <string>exec "$HOME/.local/bin/kbd-control-varmilo-va100"</string>
     </array>
     <key>KeepAlive</key>
     <true/>

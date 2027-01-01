@@ -192,7 +192,7 @@ mkdir -p ~/.local/bin
 swiftc -O -o ~/.local/bin/kbd-control-varmilo-va100 lib/kbd-control-varmilo-va100.swift
 launchctl load -w ~/Library/LaunchAgents/com.bigforcegun.kbd-control-varmilo-va100.plist
 # endless-library watch
-ELD_ROOT="/Users/bigforcegun/Projects/llm-workspace/endless-library"
+ELD_ROOT="$(zsh -c 'print -r -- "$ELD_ROOT"')"
 ELD_BIN="$ELD_ROOT/bin/elcli"
 if [[ -d "$ELD_ROOT" ]]; then
     if [[ ! -x "$ELD_BIN" ]]; then

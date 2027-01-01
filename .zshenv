@@ -100,6 +100,14 @@ source ~/.rvm/environments/default 2>/dev/null
 # android
 export ANDROID_SDK_ROOT="$HOME/.android/sdk"
 
+# homebrew
+if [[ $HOST_OS == mac ]]; then
+    export HOMEBREW_PREFIX=/opt/homebrew
+fi
+
+# endless-library
+export ELD_ROOT="$HOME/Projects/llm-workspace/endless-library"
+
 # opencode
 export OPENCODE_DISABLE_EXTERNAL_SKILLS=1
 export OPENCODE_DISABLE_CLAUDE_CODE=1
@@ -138,10 +146,10 @@ case $HOST_OS in
 mac)
     path=(
         # brew rustup is keg-only: cargo/rustc proxies live here, not in ~/.cargo/bin
-        /opt/homebrew/opt/rustup/bin
-        /opt/homebrew/opt/go/bin
-        /opt/homebrew/bin
-        /opt/homebrew/sbin
+        $HOMEBREW_PREFIX/opt/rustup/bin
+        $HOMEBREW_PREFIX/opt/go/bin
+        $HOMEBREW_PREFIX/bin
+        $HOMEBREW_PREFIX/sbin
         $path
         /usr/local/bin
         /Applications/Obsidian.app/Contents/MacOS

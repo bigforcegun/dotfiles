@@ -2,4 +2,4 @@
 Description=Run commit notes
 
 [Service]
-ExecStart=/home/bigforcegun/bin/commit_notes
+ExecStart=%h/bin/commit_notes

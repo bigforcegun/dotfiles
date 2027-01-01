@@ -7,7 +7,7 @@ set -euo pipefail
 # Note format ("External Vaults MD.md"):
 #
 #   - [x] LLM/Agents/Dotfiles
-#       - /Users/bigforcegun/.dotfiles/.agents
+#       - /path/to/.dotfiles/.agents
 #
 # The checkbox line is the link path relative to the vault root, the indented
 # bullet below it is the source path on disk.

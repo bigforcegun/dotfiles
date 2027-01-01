@@ -8,15 +8,14 @@
     <string>com.bigforcegun.repo-sync</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/Users/bigforcegun/bin/repo-sync</string>
-        <string>tick</string>
+        <string>/bin/sh</string>
+        <string>-c</string>
+        <string>exec "$HOME/bin/repo-sync" tick</string>
     </array>
     <key>EnvironmentVariables</key>
     <dict>
         <key>PATH</key>
-        <string>/opt/homebrew/bin:/usr/local/bin:/Users/bigforcegun/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
-        <key>MANI_CONFIG</key>
-        <string>/Users/bigforcegun/.config/mani/mani.yaml</string>
+        <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
     </dict>
     <!-- каждые 3 часа; пропуски во сне launchd догоняет одним тиком после пробуждения -->
     <key>StartInterval</key>

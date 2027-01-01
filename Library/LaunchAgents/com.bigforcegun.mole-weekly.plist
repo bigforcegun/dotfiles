@@ -8,8 +8,9 @@
     <!-- Грязный хак, ибо macOS странная: зажатый Control вешает апплет на старте. Подробности в bin/applet-launch -->
     <key>ProgramArguments</key>
     <array>
-        <string>/Users/bigforcegun/.dotfiles/bin/applet-launch</string>
-        <string>/Users/bigforcegun/Applications/MoleWeekly.app</string>
+        <string>/bin/sh</string>
+        <string>-c</string>
+        <string>exec "$HOME/bin/applet-launch" "$HOME/Applications/MoleWeekly.app"</string>
     </array>
     <key>AssociatedBundleIdentifiers</key>
     <string>com.bigforcegun.mole-weekly</string>

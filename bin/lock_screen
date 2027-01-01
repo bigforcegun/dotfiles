@@ -39,7 +39,7 @@ function fancy(){
 }
 
 function wallpaper(){
-    i3lock --nofork -i /home/bigforcegun/.wallpaper.png
+    i3lock --nofork -i "$HOME/.wallpaper.png"
 }
 
 

@@ -2,7 +2,7 @@ unsetopt EXTENDED_GLOB
 
 if [[ $HOST_OS == 'linux' ]]; then
 include "/usr/share/LS_COLORS/dircolors.sh"
-include "/home/bigforcegun/.local/share/lscolors.sh"
+include "$HOME/.local/share/lscolors.sh"
 fi
 
 # all opts in https://github.com/sorin-ionescu/prezto/blob/master/modules/history/init.zsh

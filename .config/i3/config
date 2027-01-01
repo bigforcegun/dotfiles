@@ -23,8 +23,8 @@ hide_edge_borders none
 
 ## All sets
 
-set $wallpaper /home/bigforcegun/.wallpaper.png
-set $lock_exec /home/bigforcegun/bin/lock_screen fancy 
+set $wallpaper ~/.wallpaper.png
+set $lock_exec ~/bin/lock_screen fancy 
 set $lock_session_exec loginctl lock-session
 set $keyboard_exec "setxkbmap -layout us,ru -option caps:super -option grp:win_space_toggle"
 set $compositor_exec picom --experimental-backends -b
@@ -37,12 +37,12 @@ set $windows_exec ~/.config/polybar/main/scripts/windows_switcher.sh
 set $polybar_exec ~/.config/polybar/main/launch.sh
 
 # set $pritscreen_exec scrot 'Cheese_%a-%d%b%y_%H.%M.png' -e 'viewnior ~/$f'
-set $screenshoot_exec flameshot gui --path /home/bigforcegun/nextcloud/media/screen/linux/
-set $screenshoot_parse_exec /home/bigforcegun/bin/normcap
+set $screenshoot_exec flameshot gui --path ~/nextcloud/media/screen/linux/
+set $screenshoot_parse_exec ~/bin/normcap
 
 set $speacker_mute_toggle_exec pactl set-sink-mute 0 toggle
 # set $mic_mute_toggle_exec pactl set-source-mute 0 toggle
-set $mic_mute_toggle_exec /home/bigforcegun/sources/polybar-mic-volume/mic-volume/mic-volume.sh mute-vol
+set $mic_mute_toggle_exec ~/sources/polybar-mic-volume/mic-volume/mic-volume.sh mute-vol
 
 
 ## Autostart
@@ -269,8 +269,8 @@ bindsym $mod+Control+Shift+z exec --no-startup-id dunstctl context
 
 ## Multi display config
 
-bindsym $mod+Control+minus exec --no-startup-id /home/bigforcegun/.screenlayout/laptop_on.sh;exec notify-send 'Diplay: Laptop' 
-bindsym $mod+Control+equal exec --no-startup-id /home/bigforcegun/.screenlayout/laptop_on_1d.sh;exec notify-send 'Diplay: Extermal'
+bindsym $mod+Control+minus exec --no-startup-id ~/.screenlayout/laptop_on.sh;exec notify-send 'Diplay: Laptop' 
+bindsym $mod+Control+equal exec --no-startup-id ~/.screenlayout/laptop_on_1d.sh;exec notify-send 'Diplay: Extermal'
 
 
 ## Workspaces config

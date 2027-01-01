@@ -9,8 +9,9 @@
     <!-- Грязный хак, ибо macOS странная: зажатый Control вешает апплет на старте. Подробности в bin/applet-launch -->
     <key>ProgramArguments</key>
     <array>
-        <string>/Users/bigforcegun/.dotfiles/bin/applet-launch</string>
-        <string>/Users/bigforcegun/Applications/Maid.app</string>
+        <string>/bin/sh</string>
+        <string>-c</string>
+        <string>exec "$HOME/bin/applet-launch" "$HOME/Applications/Maid.app"</string>
     </array>
     <!-- раз в час; пропуски во сне launchd догоняет одним запуском при пробуждении -->
     <key>StartInterval</key>

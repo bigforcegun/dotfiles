@@ -1,7 +1,7 @@
 # ==== PATH RESTORE: macOS сдвинула PATH в /etc/zprofile, возвращаем наверх brew и ruby ====
 
 if [[ $HOST_OS == mac ]]; then
-    eval "$(/opt/homebrew/bin/brew shellenv)"
+    eval "$($HOMEBREW_PREFIX/bin/brew shellenv)"
     source ~/.rvm/environments/default 2>/dev/null
 fi
 
