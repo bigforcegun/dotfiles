@@ -41,14 +41,15 @@
       "postToolUse": [
         {
           "type": "command",
-          "command": "if [ -n \"$PASEO_TERMINAL_ID\" ]; then \"${PASEO_HOOK_CLI:-paseo}\" hooks claude PostToolUse; fi",
-          "timeout": 10
+          "matcher": "Edit|Write",
+          "command": "lsp-check --claude-hook --only typescript,ruby",
+          "timeout": 60,
+          "statusMessage": "LSP check"
         },
         {
           "type": "command",
-          "matcher": "Edit|Write",
-          "command": "lsp-check --claude-hook --only typescript,ruby",
-          "timeout": 60
+          "command": "if [ -n \"$PASEO_TERMINAL_ID\" ]; then \"${PASEO_HOOK_CLI:-paseo}\" hooks claude PostToolUse; fi",
+          "timeout": 10
         }
       ]
     }
@@ -86,15 +87,16 @@
       "postToolUse": [
         {
           "type": "command",
-          "command": "if [ -n \"$PASEO_TERMINAL_ID\" ]; then \"${PASEO_HOOK_CLI:-paseo}\" hooks codex PostToolUse; fi",
-          "commandWindows": "if defined PASEO_TERMINAL_ID (if defined PASEO_HOOK_CLI (\"%PASEO_HOOK_CLI%\" hooks codex PostToolUse) else (paseo hooks codex PostToolUse)) else (exit /b 0)",
-          "timeout": 10
+          "matcher": "apply_patch",
+          "command": "lsp-check --codex-hook",
+          "timeout": 60,
+          "statusMessage": "LSP check"
         },
         {
           "type": "command",
-          "matcher": "apply_patch",
-          "command": "lsp-check --codex-hook",
-          "timeout": 60
+          "command": "if [ -n \"$PASEO_TERMINAL_ID\" ]; then \"${PASEO_HOOK_CLI:-paseo}\" hooks codex PostToolUse; fi",
+          "commandWindows": "if defined PASEO_TERMINAL_ID (if defined PASEO_HOOK_CLI (\"%PASEO_HOOK_CLI%\" hooks codex PostToolUse) else (paseo hooks codex PostToolUse)) else (exit /b 0)",
+          "timeout": 10
         }
       ],
       "permissionRequest": [

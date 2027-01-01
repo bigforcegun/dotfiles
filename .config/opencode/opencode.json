@@ -382,7 +382,7 @@
     },
     {
       "action": "read",
-      "resource": "~/.claude/projects/**",
+      "resource": "~/.claude/projects/**/*.jsonl",
       "effect": "ask"
     },
     {

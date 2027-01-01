@@ -78,7 +78,8 @@
 
       // Session history and runtime databases
       "~/.local/share/opencode/opencode.db*": "ask",
-      "~/.claude/projects/**": "ask",
+      // Transcripts only: tool-results/ and memory/ live in the same folder
+      "~/.claude/projects/**/*.jsonl": "ask",
       "~/.claude/history.jsonl": "ask",
       "~/.codex/sessions/**": "ask",
       "~/.codex/archived_sessions/**": "ask",

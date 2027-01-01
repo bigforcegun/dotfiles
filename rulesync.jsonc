@@ -12,6 +12,9 @@
     "."
   ],
   "delete": true,
+  // Foreign hooks in generated files are dropped. true keeps them, e.g. the
+  // ones Paseo writes at start. Default is false; explicit as a reminder.
+  "preserveUnownedHooks": false,
   "verbose": false,
   "silent": false,
   "global": false,
