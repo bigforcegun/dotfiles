@@ -49,7 +49,7 @@ Claude и остальные агенты падают на обычных ко�
 - Среду поправили вместо правила: `31-interactive-shell.md` удалён.
 - Автозагрузка RVM и `.zlogin` убраны, Ruby подключает `~/.rvm/environments/default`.
 
-В песочнице это само не работает: Antigravity не видел `.zshenv`, пока ему не разрешили чтение в `permissions.jsonc`.
+В песочнице это само не работает: Antigravity не видел `.zshenv`, пока ему не разрешили чтение в `permissions.jsonc`. Там же разрешён `~/.config/ripgrep/config`, на который ругался `rg` (`b96a7fc`).
 
 ## Результат
 
@@ -87,7 +87,6 @@ Claude и остальные агенты падают на обычных ко�
 ## Открыто
 
 - `MCPPROXY_DAEMON` в `custom_vars` mcpproxy, чтобы дочерние шеллы прокси были `program`.
-- Antigravity не может прочитать `~/.config/ripgrep/config` и ругается на каждый `rg`.
 
 ## Load policy
 
