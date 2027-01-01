@@ -1,0 +1,2 @@
+hw-va100-bridge lib/hw-va100/bridge.swift
+hw-va100-events lib/hw-va100/events.swift

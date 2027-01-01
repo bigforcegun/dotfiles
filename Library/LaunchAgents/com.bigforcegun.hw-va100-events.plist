@@ -4,18 +4,18 @@
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.bigforcegun.kbd-control-varmilo-va100</string>
+    <string>com.bigforcegun.hw-va100-events</string>
     <key>ProgramArguments</key>
     <array>
         <string>/bin/sh</string>
         <string>-c</string>
-        <string>exec "$HOME/.local/bin/kbd-control-varmilo-va100"</string>
+        <string>exec "$HOME/.local/bin/hw-va100-events" "$HOME/bin/hw-va100-events-hook"</string>
     </array>
     <key>KeepAlive</key>
     <true/>
     <key>StandardOutPath</key>
-    <string>/tmp/com.bigforcegun.kbd-control-varmilo-va100.out.log</string>
+    <string>/tmp/com.bigforcegun.hw-va100-events.out.log</string>
     <key>StandardErrorPath</key>
-    <string>/tmp/com.bigforcegun.kbd-control-varmilo-va100.err.log</string>
+    <string>/tmp/com.bigforcegun.hw-va100-events.err.log</string>
 </dict>
 </plist>

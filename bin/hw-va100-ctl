@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""Управление клавиатурой Varmilo VA100 по кабелю: заводская подсветка, текст, цвета и эффекты."""
+
+import argparse
+import importlib.util
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+LIB = Path(__file__).resolve().parent.parent / "lib/hw-va100"
+BRIDGE = "hw-va100-bridge"
+EFFECTS = LIB / "effects/nuphy_rgb/effects"
+
+LIGHTS = """all-off solid-color gradient-up-down gradient-left-right breathing band-sat band-val
+pinwheel-sat pinwheel-val spiral-sat spiral-val cycle-all cycle-left-right cycle-up-down
+rainbow-moving-chevron cycle-out-in cycle-out-in-dual cycle-pinwheel cycle-spiral dual-beacon
+rainbow-beacon rainbow-pinwheels raindrops jellybean-raindrops hue-breathing hue-pendulum hue-wave
+typing-heatmap digital-rain reactive-simple reactive reactive-wide reactive-multiwide reactive-cross
+reactive-multicross reactive-nexus reactive-multinexus splash multisplash solid-splash
+solid-multisplash""".split()
+
+COLORS = dict(
+    red="ff0000", green="00ff00", blue="0000ff", white="ffffff", yellow="ffaa00", orange="ff5000",
+    cyan="00ffff", magenta="ff00ff", purple="8000ff", pink="ff3070", black="000000",
+)
+
+NO_KEYBOARD, STOCK_FIRMWARE = 1, 3
+PROBLEMS = {
+    NO_KEYBOARD: "Не вижу VA100 на кабеле. Переключатель режима сзади справа должен стоять в левом положении.",
+    2: "Клавиатура есть, но macOS не даёт её открыть.",
+    STOCK_FIRMWARE: "Не могу рисовать по клавишам: прошивка заводская.\n"
+                    "Работают: status, light. Про доработку: навык hardware-keyboard.",
+    4: "Клавиатура отключилась посреди работы.",
+    5: "Клавиатура не подтвердила команду.",
+    6: "Показ прерван или клавиатура занята другой командой.",
+}
+
+
+class Problem(Exception):
+    def __init__(self, message, code=1):
+        super().__init__(message)
+        self.code = code
+
+
+def bridge_problem(code):
+    return Problem(PROBLEMS.get(code, f"Мост завершился с кодом {code}."), code if code > 0 else 1)
+
+
+def bridge_path():
+    path = shutil.which(BRIDGE)
+    if not path:
+        raise Problem(f"Нет {BRIDGE} в PATH. Его ставит setup_packages_mac.", 127)
+    return path
+
+
+def bridge(*arguments):
+    result = subprocess.run([bridge_path(), *map(str, arguments)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    return result.returncode, result.stdout.decode()
+
+
+def bridge_or_fail(*arguments):
+    code, output = bridge(*arguments)
+    if code:
+        raise bridge_problem(code)
+    return output
+
+
+def paint(frames, fps=None):
+    """Send frames to the keyboard. A number among the frames means: hold the picture that long."""
+    bridge_or_fail("check")
+    process = subprocess.Popen([bridge_path(), "stream"], stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    due = time.monotonic()
+    try:
+        for item in frames:
+            if isinstance(item, bytes):
+                process.stdin.write(item)
+                process.stdin.flush()
+                due += 1 / fps if fps else 0
+            else:
+                due += item
+            try:
+                process.wait(timeout=max(0.0, due - time.monotonic()))
+                break
+            except subprocess.TimeoutExpired:
+                pass
+    except (KeyboardInterrupt, BrokenPipeError):
+        pass
+    try:
+        process.stdin.close()
+    except BrokenPipeError:
+        pass
+    code = process.wait()
+    if code:
+        raise bridge_problem(code)
+
+
+# --- arguments
+
+def color(text):
+    value = COLORS.get(text.lower(), text.lstrip("#"))
+    if re.fullmatch(r"[0-9a-fA-F]{3}", value):
+        value = "".join(c * 2 for c in value)
+    if not re.fullmatch(r"[0-9a-fA-F]{6}", value):
+        raise argparse.ArgumentTypeError(f"не знаю цвет «{text}»: нужен hex вроде ff8800 или {', '.join(COLORS)}")
+    return bytes.fromhex(value)
+
+
+def number(low, high, kind=float):
+    def parse(text):
+        try:
+            value = kind(text)
+        except ValueError:
+            value = None
+        if value is None or not low <= value <= high:
+            raise argparse.ArgumentTypeError(f"нужно число от {low} до {high}, а не «{text}»")
+        return value
+    return parse
+
+
+def load_leds():
+    return json.loads((LIB / "leds.json").read_text())
+
+
+# --- commands
+
+def cmd_say(args):
+    sys.path.insert(0, str(LIB))
+    import text
+    words = " ".join(args.text)
+    unknown = text.unknown_letters(words)
+    if unknown:
+        raise Problem(f"Нет таких букв в шрифте: {' '.join(unknown)}", 64)
+    leds = load_leds()
+    paint((f for _ in range(args.times) for f in text.scroll(words, leds, args.color, args.speed, args.fps)), args.fps)
+
+
+def cmd_fill(args):
+    paint([args.color * len(load_leds()), args.seconds])
+
+
+def cmd_flash(args):
+    size = len(load_leds())
+    paint([item for _ in range(args.times) for item in (args.color * size, 0.25, bytes(3 * size), 0.2)])
+
+
+def cmd_keys(args):
+    leds = load_leds()
+    by_name = {key["key"]: key["led"] for key in leds}
+    by_name.update(ESC=by_name["ESCAPE"], CAPS=by_name["CAPS_LOCK"])
+    frame = bytearray(3 * len(leds))
+    for pair in args.keys:
+        name, _, value = pair.rpartition("=")
+        if name.upper() not in by_name:
+            raise Problem(f"Не знаю клавишу «{name or pair}». Пример: F=red. Имена: {' '.join(by_name)}", 64)
+        try:
+            at = by_name[name.upper()] * 3
+            frame[at:at + 3] = color(value)
+        except argparse.ArgumentTypeError as error:
+            raise Problem(str(error), 64)
+    paint([bytes(frame), args.seconds])
+
+
+def effect_names():
+    return sorted(p.parent.name.replace("_", "-") for p in EFFECTS.glob("*/effect.py"))
+
+
+def cmd_fx(args):
+    names = effect_names()
+    if args.effects in ([], ["list"]):
+        print("\n".join(names))
+        return
+    unknown = [n for n in args.effects if n not in names]
+    if unknown:
+        raise Problem(f"Нет эффекта «{unknown[0]}». Список: hw-va100-ctl fx list", 64)
+    if importlib.util.find_spec("numpy"):
+        python = [sys.executable]
+    elif shutil.which("uv"):
+        python = ["uv", "run", "-q", "--no-project", "--with", "numpy", "python"]
+    else:
+        raise Problem("Эффектам нужен numpy. Поставь uv или numpy; остальные команды работают и без них.")
+    for name in args.effects:
+        paint(effect_frames(python, name, args.seconds, args.fps))
+
+
+def effect_frames(python, name, seconds, fps):
+    size = 3 * len(load_leds())
+    player = subprocess.Popen(
+        [*python, str(LIB / "effects/player.py"), name, str(seconds), str(fps)], stdout=subprocess.PIPE)
+    finished = False
+    try:
+        while True:
+            frame = player.stdout.read(size)
+            if len(frame) < size:
+                break
+            yield frame
+        finished = True
+    finally:
+        player.stdout.close()
+        code = player.wait()
+    if finished and code:
+        raise Problem(f"Эффект {name} упал, причина выше.")
+
+
+def current_light():
+    return {k: int(v) for k, v in (line.split() for line in bridge_or_fail("get").splitlines())}
+
+
+def cmd_light(args):
+    if args.name is None and args.brightness is None:
+        effect = current_light()["effect"]
+        print("\n".join(f"{'*' if i == effect else ' '} {i:2} {name}" for i, name in enumerate(LIGHTS)))
+        return
+    change = []
+    if args.name is not None:
+        index = LIGHTS.index(args.name) if args.name in LIGHTS else int(args.name) if args.name.isdecimal() else -1
+        if not 0 <= index < len(LIGHTS):
+            raise Problem(f"Нет заводского эффекта «{args.name}». Список: hw-va100-ctl light", 64)
+        change += ["effect", index]
+    if args.brightness is not None:
+        change += ["brightness", math.ceil(args.brightness * 255 / 100)]
+    bridge_or_fail("set", *change)
+
+
+def cmd_status(args):
+    code, _ = bridge("check")
+    if code not in (0, STOCK_FIRMWARE):
+        raise bridge_problem(code)
+    light = current_light()
+    name = LIGHTS[light["effect"]] if light["effect"] < len(LIGHTS) else "?"
+    print("клавиатура  VA100, на кабеле")
+    print("прошивка   ", "заводская, работают только status и light" if code else "доработанная, рисовать по клавишам можно")
+    print(f"подсветка   {name} ({light['effect']}), яркость {round(light['brightness'] / 2.55)}%")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True, metavar="команда")
+
+    def command(name, run, about):
+        sub = commands.add_parser(name, help=about, description=about)
+        sub.set_defaults(run=run)
+        return sub
+
+    command("status", cmd_status, "что подключено и что горит")
+
+    sub = command("light", cmd_light, "заводской эффект и яркость; без аргументов список")
+    sub.add_argument("name", nargs="?", help="имя или номер эффекта")
+    sub.add_argument("--brightness", type=number(0, 100), metavar="ПРОЦЕНТ")
+
+    sub = command("say", cmd_say, "бегущая строка")
+    sub.add_argument("text", nargs="+")
+    sub.add_argument("--color", type=color, default="white")
+    sub.add_argument("--speed", type=number(0.5, 30), default=5, metavar="КЛАВИШ_В_СЕКУНДУ")
+    sub.add_argument("--fps", type=number(1, 30), default=15)
+    sub.add_argument("--times", type=number(1, 1000, int), default=1)
+
+    sub = command("fill", cmd_fill, "залить всё одним цветом")
+    sub.add_argument("color", type=color)
+    sub.add_argument("--seconds", type=number(0.1, 86400), default=5)
+
+    sub = command("flash", cmd_flash, "вспыхнуть цветом")
+    sub.add_argument("color", type=color)
+    sub.add_argument("--times", type=number(1, 1000, int), default=3)
+
+    sub = command("keys", cmd_keys, "зажечь отдельные клавиши: F=red SPACE=00ff00")
+    sub.add_argument("keys", nargs="+", metavar="КЛАВИША=ЦВЕТ")
+    sub.add_argument("--seconds", type=number(0.1, 86400), default=5)
+
+    sub = command("fx", cmd_fx, "эффекты nuphy-rgb-music; без аргументов список")
+    sub.add_argument("effects", nargs="*", metavar="ЭФФЕКТ")
+    sub.add_argument("--seconds", type=number(0, 86400), default=15, help="0 = пока не нажмёшь Ctrl-C")
+    sub.add_argument("--fps", type=number(1, 30), default=30)
+
+    args = parser.parse_args()
+    try:
+        args.run(args)
+    except Problem as problem:
+        print(problem, file=sys.stderr)
+        sys.exit(problem.code)
+    except KeyboardInterrupt:
+        sys.exit(130)
+
+
+if __name__ == "__main__":
+    main()

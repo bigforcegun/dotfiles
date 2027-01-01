@@ -19,3 +19,6 @@ mani
 q
 docker
 gource
+
+dfu-util
+bskaplou/tap/vitaly

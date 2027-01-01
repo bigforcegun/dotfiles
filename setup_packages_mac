@@ -27,3 +27,9 @@ list_from_file packages/mac/npm-global.txt | xargs npm install -g
 
 head "Setup uv tools..."
 list_from_file packages/mac/uv-tools.txt | xargs -L1 uv tool install
+
+head "Setup swift tools..."
+mkdir -p "$HOME/.local/bin"
+list_from_file packages/mac/swift.txt | while read -r name source; do
+    swiftc -O -o "$HOME/.local/bin/$name" "$source"
+done

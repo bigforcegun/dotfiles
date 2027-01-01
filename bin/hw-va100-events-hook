@@ -1,0 +1,12 @@
+#!/bin/sh
+
+PATH="$HOME/bin:$HOME/.local/bin:$PATH"
+event="$1"
+screen="$2"
+
+[ "$event" = disconnected ] && exit 0
+
+case "$screen" in
+  locked)   hw-va100-ctl light band-sat --brightness 70 ;;
+  unlocked) hw-va100-ctl light multisplash --brightness 100 ;;
+esac
