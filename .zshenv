@@ -191,6 +191,9 @@ agent)
     export EDITOR=true VISUAL=true GIT_EDITOR=true
     export PAGER=cat GIT_PAGER=cat
     setopt NO_NOMATCH
+    if [[ -n ${ZSH_EXECUTION_STRING+x} ]]; then
+        setopt SH_WORD_SPLIT
+    fi
     ;;
 program)
     export EDITOR=nvim VISUAL=nvim
