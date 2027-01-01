@@ -76,18 +76,6 @@ bash:
       approval: prompt
     - match: bun add -g*
       approval: prompt
-    - match: git commit*
-      approval: prompt
-    - match: git push*
-      approval: prompt
-    - match: git config*
-      approval: prompt
-    - match: git reset --hard*
-      approval: prompt
-    - match: git clean*
-      approval: prompt
-    - match: gh pr create*
-      approval: prompt
     - match: paseo daemon stop*
       approval: prompt
     - match: paseo daemon restart*

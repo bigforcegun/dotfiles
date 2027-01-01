@@ -45,14 +45,6 @@
       "npm install -g *": "ask",
       "bun add -g *": "ask",
 
-      // Git and publishing
-      "git commit *": "ask",
-      "git push *": "ask",
-      "git config *": "ask",
-      "git reset --hard *": "ask",
-      "git clean *": "ask",
-      "gh pr create *": "ask",
-
       // Agent infrastructure
       "paseo daemon stop *": "ask",
       "paseo daemon restart *": "ask"
@@ -419,12 +411,6 @@
         "make update-agents-global-configs*": "ask",
         "npm install -g*": "ask",
         "bun add -g*": "ask",
-        "git commit*": "ask",
-        "git push*": "ask",
-        "git config*": "ask",
-        "git reset --hard*": "ask",
-        "git clean*": "ask",
-        "gh pr create*": "ask",
         "paseo daemon stop*": "ask",
         "paseo daemon restart*": "ask",
         "sudo *": "ask",

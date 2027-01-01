@@ -158,6 +158,7 @@ link ".config/skhd/skhdrc"
 #link ".config/systemd/user/maid.timer"
 
 link "Library/LaunchAgents/ke.bou.dark-mode-notify.plist"
+link "Library/LaunchAgents/com.bigforcegun.kbd-control-varmilo-va100.plist"
 
 
 #link ".urlwatch/urls.yaml"
@@ -186,6 +187,10 @@ launchctl load -w ~/Library/LaunchAgents/ke.bou.dark-mode-notify.plist
 launchctl load -w ~/Library/LaunchAgents/com.bigforcegun.mcpproxy.plist
 # repo-sync (batched mani fetch + KeePassXC notify)
 launchctl load -w ~/Library/LaunchAgents/com.bigforcegun.repo-sync.plist
+# kbd-control-varmilo-va100 (keyboard control: backlight follows screen lock)
+mkdir -p ~/.local/bin
+swiftc -O -o ~/.local/bin/kbd-control-varmilo-va100 lib/kbd-control-varmilo-va100.swift
+launchctl load -w ~/Library/LaunchAgents/com.bigforcegun.kbd-control-varmilo-va100.plist
 # endless-library watch
 ELD_ROOT="/Users/bigforcegun/Projects/llm-workspace/endless-library"
 ELD_BIN="$ELD_ROOT/bin/elcli"

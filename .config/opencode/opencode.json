@@ -302,36 +302,6 @@
     },
     {
       "action": "shell",
-      "resource": "git commit *",
-      "effect": "ask"
-    },
-    {
-      "action": "shell",
-      "resource": "git push *",
-      "effect": "ask"
-    },
-    {
-      "action": "shell",
-      "resource": "git config *",
-      "effect": "ask"
-    },
-    {
-      "action": "shell",
-      "resource": "git reset --hard *",
-      "effect": "ask"
-    },
-    {
-      "action": "shell",
-      "resource": "git clean *",
-      "effect": "ask"
-    },
-    {
-      "action": "shell",
-      "resource": "gh pr create *",
-      "effect": "ask"
-    },
-    {
-      "action": "shell",
       "resource": "paseo daemon stop *",
       "effect": "ask"
     },

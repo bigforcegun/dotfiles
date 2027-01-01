@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# usage: mac-remap-copy SRC DST   (VID-PID, decimal: 5426-635 6645-12870)
+set -euo pipefail
+SRC="com.apple.keyboard.modifiermapping.$1-0"
+DST="com.apple.keyboard.modifiermapping.$2-0"
+XML=$(defaults -currentHost export -g - | python3 -I -c '
+import sys,plistlib
+d=plistlib.loads(sys.stdin.buffer.read())
+print(plistlib.dumps([{k:int(x) for k,x in p.items()} for p in d[sys.argv[1]]]).decode().replace("\n",""))' "$SRC")
+defaults -currentHost write -g "$DST" "$XML"
+echo "saved $DST, reconnect the keyboard to apply"
