@@ -39,8 +39,24 @@
         }
       }
     },
-    "openai": {},
+    "openai": {
+      "models": {
+        "gpt-6.3-astra": {
+          "limit": { "context": 272000, "input": 272000, "output": 128000 }
+        },
+        "gpt-6.2-sol": {
+          "limit": { "context": 500000, "input": 272000, "output": 128000 }
+        },
+        "gpt-6-luna": {
+          "limit": { "context": 272000, "input": 272000, "output": 128000 }
+        }
+      }
+    },
     "openrouter": {}
+  },
+  "compaction": {
+    "auto": true,
+    "buffer": "15%"
   },
   "automations": true,
   "experimental": {

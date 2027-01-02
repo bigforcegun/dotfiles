@@ -112,6 +112,9 @@ export ELD_ROOT="$HOME/Projects/llm-workspace/endless-library"
 export OPENCODE_DISABLE_EXTERNAL_SKILLS=1
 export OPENCODE_DISABLE_CLAUDE_CODE=1
 
+# antigravity
+export AGY_CLI_AUTO_COMPACT_OVERRIDE=230K
+
 # oh-my-pi
 export PI_CONFIG_FILES="$HOME/.dotfiles/.config/omp/omp_hack.yml"
 

@@ -177,6 +177,8 @@
       "CLAUDE_CODE_MCP_STARTUP_WAIT_MS": "2000"
     },
 
+    "autoCompactWindow": 263000,
+
     "disableClaudeAiConnectors": true,
 
     "extraKnownMarketplaces": {
