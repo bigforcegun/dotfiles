@@ -1,6 +1,6 @@
 ---
 name: toolchain-browser-personal
-description: My live browser session via the toolchain proxy — acts as me
+description: Personal user browser session via the toolchain proxy — acts as user
 targets:
   - '*'
 user-invocable: true
