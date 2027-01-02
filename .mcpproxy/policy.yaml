@@ -9,6 +9,33 @@ profiles:
       - semble
       - endless-library
       - playwright
+  dotfiles:
+    servers:
+      - endless-library
+      - bfg-obsidian
+      - bfg-nextcloud
+      - playwright
+      - playwright-vivaldi-personal
+      - semble
+      - context7
+      - salotech-slack
+      - salotech-atlassian
+      - salotech-freshdesk
+      - salotech-mongodb-watcher
+      - salotech-mongodb-ticket-monitor
+      - salotech-mongodb-freshdesk-mcp
+      - salotech-grafana
+      - gtu-grafana
+      - gtu-victoria-metrics
+      - gtu-victoria-logs
+      - salotech-opensearch
+      - salotech-miro-isa
+      - salotech-figma
+      - salotech-redash
+      - salotech-allure
+      - salotech-jenkins
+      - salotech-display
+      - bfg-qbittorrent
   gamedev:
     servers:
       - endless-library
@@ -31,11 +58,7 @@ profiles:
       - context7
   salotech:
     servers:
-      - endless-library
-      - bfg-obsidian
-      - bfg-nextcloud
       - playwright
-      - playwright-vivaldi-personal
       - semble
       - context7
       - salotech-slack
