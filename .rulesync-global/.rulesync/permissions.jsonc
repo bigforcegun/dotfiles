@@ -195,7 +195,9 @@
     },
 
     "env": {
-      "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
+      "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
+      "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1",
+      "CLAUDE_CODE_MCP_STARTUP_WAIT_MS": "2000"
     },
 
     "disableClaudeAiConnectors": true,

@@ -4,6 +4,8 @@ modelRoles:
   slow: openai-codex/gpt-6.3-astra:high
   task: openai-codex/gpt-6.2-sol:medium
   plan: '@slow'
+mcp:
+  evalNamespaces: true
 lsp:
   diagnosticsOnEdit: true
 task:
