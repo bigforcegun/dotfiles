@@ -7,8 +7,8 @@
       "orchestrator": { "model": "openai/gpt-6.3-astra", "variant": "medium" },
       "oracle": { "model": "openai/gpt-6.3-astra", "variant": "high" },
       "explorer": { "model": "openai/gpt-6-luna", "variant": "low" },
-      "designer": { "model": "openai/gpt-6-luna", "variant": "medium" },
-      "fixer": { "model": "openai/gpt-6.2-sol", "variant": "low" }
+      "designer": { "model": "openai/gpt-6.2-sol", "variant": "medium" },
+      "fixer": { "model": "openai/gpt-6.2-sol", "variant": "medium" }
     }
   }
 }
