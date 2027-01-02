@@ -372,52 +372,22 @@
     },
     {
       "action": "read",
+      "resource": "~/.local/share/opencode/*-oauth.db*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
       "resource": "~/.omp/agent/agent.db*",
       "effect": "deny"
     },
     {
       "action": "read",
-      "resource": "~/.local/share/opencode/opencode.db*",
-      "effect": "ask"
+      "resource": "~/.config/opencode/.secrets/**",
+      "effect": "deny"
     },
     {
       "action": "read",
-      "resource": "~/.claude/projects/**/*.jsonl",
-      "effect": "ask"
-    },
-    {
-      "action": "read",
-      "resource": "~/.claude/history.jsonl",
-      "effect": "ask"
-    },
-    {
-      "action": "read",
-      "resource": "~/.codex/sessions/**",
-      "effect": "ask"
-    },
-    {
-      "action": "read",
-      "resource": "~/.codex/archived_sessions/**",
-      "effect": "ask"
-    },
-    {
-      "action": "read",
-      "resource": "~/.codex/history.jsonl",
-      "effect": "ask"
-    },
-    {
-      "action": "read",
-      "resource": "~/.gemini/antigravity-cli/history.jsonl",
-      "effect": "ask"
-    },
-    {
-      "action": "read",
-      "resource": "~/.omp/agent/sessions/**",
-      "effect": "ask"
-    },
-    {
-      "action": "read",
-      "resource": "~/.paseo/paseo.db*",
+      "resource": "~/.dotfiles/.mcpproxy/env*",
       "effect": "ask"
     },
     {
@@ -432,17 +402,22 @@
     },
     {
       "action": "read",
+      "resource": "~/**/.env",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "~/**/.env.*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
       "resource": "*.local.json",
       "effect": "deny"
     },
     {
       "action": "read",
       "resource": "**/credentials/**",
-      "effect": "deny"
-    },
-    {
-      "action": "read",
-      "resource": "~/.local/share/opencode/*-oauth.db*",
       "effect": "deny"
     },
     {
@@ -462,7 +437,12 @@
     },
     {
       "action": "edit",
-      "resource": ".git/**",
+      "resource": ".git/config",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": ".git/hooks/**",
       "effect": "ask"
     },
     {
@@ -502,12 +482,7 @@
     },
     {
       "action": "edit",
-      "resource": ".opencode/**",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": ".config/opencode/**",
+      "resource": ".claude/settings.json",
       "effect": "ask"
     },
     {
@@ -522,102 +497,27 @@
     },
     {
       "action": "edit",
-      "resource": ".claude/**",
+      "resource": "~/.claude/settings.json",
       "effect": "ask"
     },
     {
       "action": "edit",
-      "resource": ".codex/**",
+      "resource": "~/.codex/config.toml",
       "effect": "ask"
     },
     {
       "action": "edit",
-      "resource": ".gemini/**",
+      "resource": "~/.codex/hooks.json",
       "effect": "ask"
     },
     {
       "action": "edit",
-      "resource": ".omp/**",
+      "resource": "~/.gemini/antigravity-cli/settings.json",
       "effect": "ask"
     },
     {
       "action": "edit",
-      "resource": ".paseo/**",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": ".mcpproxy/**",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": ".rulesync/**",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": ".rulesync-global/**",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "rulesync.jsonc",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "~/.gitconfig",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "~/.gitconfig-private/**",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "~/.githooks/**",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "~/.config/opencode/**",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "~/.claude/**",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "~/.codex/**",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "~/.gemini/**",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "~/.omp/agent/**",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "~/.paseo/**",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "~/.mcpproxy/**",
-      "effect": "ask"
-    },
-    {
-      "action": "edit",
-      "resource": "~/.rulesync/**",
+      "resource": "~/.paseo/config.json",
       "effect": "ask"
     },
     {
@@ -637,18 +537,28 @@
     },
     {
       "action": "edit",
-      "resource": "~/.dotfiles/.config/opencode/**",
+      "resource": "~/.dotfiles/.config/opencode/opencode.json",
       "effect": "ask"
     },
     {
       "action": "edit",
-      "resource": "~/.dotfiles/.rulesync-global/**",
+      "resource": "~/.dotfiles/.omp/agent/config.yml",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "~/.dotfiles/.mcpproxy/mcp_config.json",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "~/.dotfiles/.mcpproxy/env",
       "effect": "ask"
     },
     {
       "action": "external_directory",
       "resource": "*",
-      "effect": "ask"
+      "effect": "allow"
     },
     {
       "action": "opencode_watch_mcp_event",

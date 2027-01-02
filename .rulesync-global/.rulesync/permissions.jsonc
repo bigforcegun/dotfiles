@@ -58,6 +58,8 @@
       ".env.*": "deny",
       "**/.env": "deny",
       "**/.env.*": "deny",
+      "~/**/.env": "deny",
+      "~/**/.env.*": "deny",
       "*.local.json": "deny",
       "credentials/**": "deny",
       "**/credentials/**": "deny",
@@ -75,18 +77,10 @@
       "~/.local/share/opencode/auth.json": "deny",
       "~/.local/share/opencode/*-oauth.db*": "deny",
       "~/.omp/agent/agent.db*": "deny",
+      "~/.config/opencode/.secrets/**": "deny",
 
-      // Session history and runtime databases
-      "~/.local/share/opencode/opencode.db*": "ask",
-      // Transcripts only: tool-results/ and memory/ live in the same folder
-      "~/.claude/projects/**/*.jsonl": "ask",
-      "~/.claude/history.jsonl": "ask",
-      "~/.codex/sessions/**": "ask",
-      "~/.codex/archived_sessions/**": "ask",
-      "~/.codex/history.jsonl": "ask",
-      "~/.gemini/antigravity-cli/history.jsonl": "ask",
-      "~/.omp/agent/sessions/**": "ask",
-      "~/.paseo/paseo.db*": "ask"
+      // MCP proxy secrets
+      "~/.dotfiles/.mcpproxy/env*": "ask"
     },
 
     "edit": {
@@ -97,7 +91,8 @@
       "credentials/**": "deny",
 
       // Git metadata and policies
-      ".git/**": "ask",
+      ".git/config": "ask",
+      ".git/hooks/**": "ask",
       ".gitconfig": "ask",
       ".gitconfig-private/**": "ask",
       ".gitmessage": "ask",
@@ -107,43 +102,25 @@
       ".gitmodules": "ask",
 
       // Project-level agent configuration
-      ".opencode/**": "ask",
-      ".config/opencode/**": "ask",
+      ".claude/settings.json": "ask",
       "opencode.json": "ask",
       "opencode.jsonc": "ask",
-      ".claude/**": "ask",
-      ".codex/**": "ask",
-      ".gemini/**": "ask",
-      ".omp/**": "ask",
-      ".paseo/**": "ask",
-      ".mcpproxy/**": "ask",
-
-      // Rulesync sources
-      ".rulesync/**": "ask",
-      ".rulesync-global/**": "ask",
-      "rulesync.jsonc": "ask",
-
-      // Global Git configuration
-      "~/.gitconfig": "ask",
-      "~/.gitconfig-private/**": "ask",
-      "~/.githooks/**": "ask",
 
       // Global agent configuration
-      "~/.config/opencode/**": "ask",
-      "~/.claude/**": "ask",
-      "~/.codex/**": "ask",
-      "~/.gemini/**": "ask",
-      "~/.omp/agent/**": "ask",
-      "~/.paseo/**": "ask",
-      "~/.mcpproxy/**": "ask",
-      "~/.rulesync/**": "ask",
+      "~/.claude/settings.json": "ask",
+      "~/.codex/config.toml": "ask",
+      "~/.codex/hooks.json": "ask",
+      "~/.gemini/antigravity-cli/settings.json": "ask",
+      "~/.paseo/config.json": "ask",
 
       // Canonical dotfiles paths behind symlinks
       "~/.dotfiles/.gitconfig": "ask",
       "~/.dotfiles/.gitconfig-private/**": "ask",
       "~/.dotfiles/.githooks/**": "ask",
-      "~/.dotfiles/.config/opencode/**": "ask",
-      "~/.dotfiles/.rulesync-global/**": "ask"
+      "~/.dotfiles/.config/opencode/opencode.json": "ask",
+      "~/.dotfiles/.omp/agent/config.yml": "ask",
+      "~/.dotfiles/.mcpproxy/mcp_config.json": "ask",
+      "~/.dotfiles/.mcpproxy/env": "ask"
     }
   },
 
@@ -153,7 +130,7 @@
 
   "opencode": {
     "permission": {
-      "external_directory": "ask",
+      "external_directory": "allow",
       "opencode_watch_mcp_event": "ask",
 
       // visual-explainer is loaded only by artificer
@@ -244,7 +221,6 @@
 
     "permission": {
       // Codex has no interactive filesystem read approval.
-      // Do not inherit session-history ask rules as hard denies.
       "read": {
         "**/.env": "deny",
         "**/.env.*": "deny",
@@ -261,7 +237,9 @@
         "~/.gemini/antigravity-cli/antigravity-oauth-token": "deny",
         "~/.local/share/opencode/auth.json": "deny",
         "~/.local/share/opencode/*-oauth.db*": "deny",
-        "~/.omp/agent/agent.db*": "deny"
+        "~/.omp/agent/agent.db*": "deny",
+        "~/.config/opencode/.secrets/**": "deny",
+        "~/.dotfiles/.mcpproxy/env*": "deny"
       },
 
       // Write-side ask translates to read-only access.
@@ -281,22 +259,18 @@
         ".gitattributes": "ask",
         ".gitmodules": "ask",
 
-        ".opencode/**": "ask",
-        ".config/opencode/**": "ask",
+        ".claude/settings.json": "ask",
         "opencode.json": "ask",
         "opencode.jsonc": "ask",
-        ".claude/**": "ask",
-        ".codex/**": "ask",
-        ".gemini/**": "ask",
-        ".omp/**": "ask",
-        ".paseo/**": "ask",
-        ".mcpproxy/**": "ask",
 
-        ".rulesync/**": "ask",
-        ".rulesync-global/**": "ask",
-        "rulesync.jsonc": "ask",
-
-        "~/.config/opencode/**": "ask"
+        "~/.claude/settings.json": "ask",
+        "~/.codex/config.toml": "ask",
+        "~/.codex/hooks.json": "ask",
+        "~/.gemini/antigravity-cli/settings.json": "ask",
+        "~/.paseo/config.json": "ask",
+        "~/.dotfiles/.config/opencode/opencode.json": "ask",
+        "~/.dotfiles/.omp/agent/config.yml": "ask",
+        "~/.dotfiles/.mcpproxy/mcp_config.json": "ask"
       }
     }
   },
@@ -324,17 +298,11 @@
         "~/.local/share/opencode/auth.json": "deny",
         "~/.local/share/opencode/opencode-luna-oauth.db": "deny",
         "~/.omp/agent/agent.db": "deny",
+        "~/.config/opencode/.secrets/**": "deny",
 
-        // Session history
-        "~/.local/share/opencode/opencode.db": "ask",
-        "~/.claude/projects/**": "ask",
-        "~/.claude/history.jsonl": "ask",
-        "~/.codex/sessions/**": "ask",
-        "~/.codex/archived_sessions/**": "ask",
-        "~/.codex/history.jsonl": "ask",
-        "~/.gemini/antigravity-cli/history.jsonl": "ask",
-        "~/.omp/agent/sessions/**": "ask",
-        "~/.paseo/paseo.db": "ask",
+        // MCP proxy secrets
+        "~/.mcpproxy/env": "ask",
+        "~/.dotfiles/.mcpproxy/env": "ask",
 
         // Existing environment and dotfiles exceptions
         "~/.zshenv": "allow",
@@ -365,10 +333,7 @@
       "~/.ssh",
       "~/.gnupg",
       "~/.aws",
-      "~/.codex/sessions",
-      "~/.codex/archived_sessions",
-      "~/.claude/projects",
-      "~/.omp/agent/sessions"
+      "~/.config/opencode/.secrets"
     ],
 
     "permission": {
@@ -417,10 +382,15 @@
         "paseo daemon stop*": "ask",
         "paseo daemon restart*": "ask",
         "sudo *": "ask",
-        "rm *": "ask",
 
         "*": "allow"
-      }
+      },
+
+      "eval": { "*": "allow" },
+      "browser": { "*": "allow" },
+      "task": { "*": "allow" },
+      "commit": { "*": "allow" },
+      "debug": { "*": "allow" }
     }
   }
 }

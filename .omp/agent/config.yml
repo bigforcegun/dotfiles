@@ -16,12 +16,14 @@ tools:
     - ~/.ssh
     - ~/.gnupg
     - ~/.aws
-    - ~/.codex/sessions
-    - ~/.codex/archived_sessions
-    - ~/.claude/projects
-    - ~/.omp/agent/sessions
+    - ~/.config/opencode/.secrets
   approval:
     bash: prompt
+    eval: allow
+    browser: allow
+    task: allow
+    commit: allow
+    debug: allow
 bash:
   patterns:
     - match: brew install*
@@ -83,8 +85,6 @@ bash:
     - match: paseo daemon restart*
       approval: prompt
     - match: sudo *
-      approval: prompt
-    - match: rm *
       approval: prompt
     - match: '*'
       approval: allow

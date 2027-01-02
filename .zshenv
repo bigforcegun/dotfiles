@@ -112,6 +112,9 @@ export ELD_ROOT="$HOME/Projects/llm-workspace/endless-library"
 export OPENCODE_DISABLE_EXTERNAL_SKILLS=1
 export OPENCODE_DISABLE_CLAUDE_CODE=1
 
+# oh-my-pi
+export PI_CONFIG_FILES="$HOME/.dotfiles/.config/omp/omp_hack.yml"
+
 # ssh-agent
 if [[ $HOST_OS == linux && -z $SSH_AUTH_SOCK ]]; then
     export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
