@@ -52,10 +52,6 @@
 [mergetool "vscode"]
     cmd = code --wait $MERGED
 
-[include]
-	path = ~/.gitconfig-private/gitconfig
-	#path = ~/.gitconfig-private/gitconfig-umbrellio
-
 [alias]
 	y = diff "@{yesterday}"
 	w = whatchanged
@@ -71,3 +67,9 @@
     helper =
 [credential "https://gist.github.com"]
     helper =
+
+# Keep this include last: the empty credential helpers above reset
+# any helper defined before them, including the private HTTPS allowlist.
+[include]
+	path = ~/.gitconfig-private/gitconfig
+	#path = ~/.gitconfig-private/gitconfig-umbrellio
